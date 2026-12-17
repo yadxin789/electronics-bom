@@ -268,6 +268,22 @@
 
 ---
 
+### 6.1 安全基线验收（SEC 系列，0.4.1）
+
+> 背景：`livewire/livewire` 与 `phpoffice/phpspreadsheet` 的公告在上游发布修复版之前无法「升级解决」，因此改为逐条核对本包的真实暴露面是否已被切断。上游修复版出现前，这一节每次发版都要重跑。
+
+- [x] **SEC-01** 代码中不再出现 `IOFactory::load()`（公告 `PKSA-8cfg-tzhf-fr83` 的触发点）；读取只用 `Reader\Xlsx`，写出只用 `Writer\Xlsx`（2026-12-17：`grep` 全量确认，仅剩 `BomImportService` 的注释与 `ExportFileService` 的写路径）
+- [x] **SEC-02** `.xls` / `.ods` 被拒绝并提示另存为 `.xlsx`（2026-12-17 宿主实测：「仅支持 .xlsx 与 .csv 文件；.xls / .ods 请先另存为 .xlsx。」）
+- [x] **SEC-03** 伪造扩展名被拒绝：文本改名 `.xlsx`、二进制改名 `.csv` 均不得进入解析器（`ImportHardeningTest` 两例覆盖）
+- [x] **SEC-04** xlsx 压缩包结构检查生效：条目数超限、解压后累计体积超限整份拒绝（2026-12-17 宿主实测：上限调 1 后 `b.xlsx` 被拒「内部条目过多（2 个，上限 1）」）
+- [x] **SEC-05** 体积与行数上限生效：默认 5 MB / 5000 行，超限整份拒绝并在界面显示原因（`ImportHardeningTest` 两例 + 界面提示已同步）
+- [x] **SEC-06** CSV 输入不与 xlsx 共用解析器：独立 `fgetcsv`，自动识别 `,` / `;` / 制表符并去 UTF-8 BOM，不触碰 XML 解析
+- [x] **SEC-07** 导出路径不读外部资源：只写 xlsx，不调用 HTML writer、不加载外部图片（`SSRF` / `XSS` 类公告在本包写路径上不成立）
+- [x] **SEC-08** 剩余风险与移除条件写进 `INSTALL.md`：Livewire 客户端 DOM XSS 只能靠宿主 CSP 兜底；升级阈值为 `livewire ≥ 3.8.3`（或 `4.3.4`）、`phpspreadsheet ≥ 5.9.1`，达到后必须移除 `policy.advisories` 放行
+- [x] **SEC-09** 上游修复版本有人盯：定时任务「BOM 依赖安全公告周检」每周一 10:17 自动查 Packagist，命中阈值就报版本与升级动作（2026-12-17 创建）
+
+---
+
 ## 7. 范围红线核对（RED 系列）
 
 > 每周迭代结束核对一次。发现任一"已实现"，判定为**范围失控**，需回滚或正式转 P1。
@@ -296,7 +312,7 @@
 ## 8. 发版与文档验收（REL 系列）
 
 - [x] **REL-01** 语义化版本；包依赖约束为 Laravel `^12.0`、PHP `^8.2`
-- [ ] **REL-02** Packagist 或私有 Composer 仓库可拉取，版本号与 tag 一致（包未发布，待 H09/H10）
+- [x] **REL-02** Packagist 或私有 Composer 仓库可拉取，版本号与 tag 一致（2026-12-17：走私有 Git 仓库 VCS 方式，`v0.4.0` / `v0.4.1` tag 已推送；Composer 2.11.3 在空目录 dry-run 解析到 `electronics-bom/electronics-bom v0.4.1`。默认策略需先放行 advisory，见 INSTALL）
 - [x] **REL-03** `README.md` 含：安装、配置、路由、Artisan 命令、权限、快速上手、功能开关清单
 - [x] **REL-04** `INSTALL.md` 含：宿主前置条件、集成步骤、Storage/队列配置、常见问题
 - [x] **REL-05** `UPGRADE.md` 含：版本升级步骤、Migration 变更、破坏性变更说明
