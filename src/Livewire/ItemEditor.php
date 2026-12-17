@@ -10,10 +10,13 @@ use ElectronicsBom\Models\BomProject;
 use ElectronicsBom\Services\BomHierarchyService;
 use ElectronicsBom\Services\BomValidationService;
 use Livewire\Attributes\On;
+use ElectronicsBom\Support\AuthorizesBomActions;
 use Livewire\Component;
 
 class ItemEditor extends Component
 {
+    use AuthorizesBomActions;
+
     use HasDynamicFields;
 
     public ?int $itemId = null;
@@ -56,6 +59,7 @@ class ItemEditor extends Component
 
     public function save(): void
     {
+        $this->authorizeBom();
         if (! $this->itemId) {
             return;
         }

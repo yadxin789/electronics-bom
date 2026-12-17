@@ -47,28 +47,31 @@
 | E2E-04 | 通过 | 点「切换」→ 条目 U1 的 `material_id` 32→33，ECN 内容「位号 U1：U1 切换为 U2（替代级别 limited）」 |
 | E2E-05 | 通过 | 导出询价 xlsx → 把 U2 单价改 99.99 → 重导入「50 行成功 0 失败」→ 条目数仍 50，`bom_quote_tiers` 通用档更新为 99.99 |
 | E2E-06 | 部分通过 | 附件 `IRF3205-datasheet.pdf` 上传成功并落 `storage/app/ebom/electronics-bom/specs/…`（394 B）；快照已生成（`snapshot id=1`）。**未验**：归档 PDF/ZIP 可读性（需人工评审） |
-| E2E-07 | 部分通过 | 未登录访问 `/bom` 返回 302 → `/login`；**未验**：按角色分配权限后的拒绝（组件层未调用 Policy） |
+| E2E-07 | 通过 | 未登录访问 `/bom` 返回 302 → `/login`；宿主 `AppServiceProvider` 用 `Gate::define('bom.edit', …)` 给 `nogate@example.test` 拒绝后，该用户点「提交申请」返回 403、库里无记录；同一操作换 `verify@example.test` 正常落库。顺带修掉「包内默认 Gate 覆盖宿主定义」的问题（改为宿主已定义则不覆盖） |
 | E2E-08 | 通过 | `excel_export=false` + `config:clear` → `/bom/export` 404、菜单项消失；改回 true 后恢复 |
 | E2E-09 | 通过 | `ebom:uninstall` 删除全部 15 张表、`ebom:install` 重建（数据清空）、重复 install 幂等 |
 | E2E-10 | 通过 | 把 U1 条目挂到 PCB1 下（两级），结构树折叠/展开正确（子级缩进 16px）；PCB1 反向挂到 U1 被拒绝「父项设置会形成环」；成本上卷金额由 `tests/Unit/RollupTest.php` 覆盖，界面未逐一核对数字 |
-| E2E-11 | 部分通过 | 验证 → 发布（`status=released`）→ 自动快照（宿主收到 `BomReleased{projectId:2,snapshotId:1,version:"1.0.0"}`）→ 已发布状态下改数量被拒「已发布版本的 BOM 为只读」；**P1 补齐后**：ECN「发起申请 → 批准 → 标记生效」把版本 `1.0.0` 升到 `1.0.1`；**未验**：评审环节、差异清单导出 |
+| E2E-11 | 通过 | 验证 →「提交评审」（状态评审中）→「评审通过并发布」生成快照 `1.0.2`（宿主收到 `BomReleased`）；ECN「发起申请 → 批准 → 标记生效」把版本 `1.0.0`→`1.0.1`→`1.0.2`；已发布状态下改数量被拒「已发布版本的 BOM 为只读」；版本对比 1.0.0 vs 1.0.2 导出 `bom-diff.csv`（`参数变更 / quantity / 1 → 3 / 1.0.0 / 1.0.2`） |
 | E2E-12 | 通过 | 反查 U2 得到两条引用，层级路径分别 `PCB1/U2`、`U2`，位号 `U1`、`U2,U3`；宿主 `AppServiceProvider` 监听 `BomReleased` 与 `EcnEffective` 均落日志（`ecn_id:102, version:"1.0.1"`） |
 | E2E-13 | 通过 | SPN 可录入并绑定供应商；**P1 补齐后**新增 MPN 面板：新建制造商「英飞凌」→ 为 U2 录 `IRF3205PBF` → 询价/层级导出 MPN 列带出该值（SMT 贴片清单按设计只含位号/料号/封装/数量）；用量 1→3 后 `checksum` 由 `a58f37f8…` 变 `4c561799…`、`validated` 变 0 |
-| E2E-14 | 部分通过 | 健康检查列出缺价/缺规格书/未验证三类问题并导出 `bom-health.csv`（6036 B）；**未验**：生效区间（`effective_from/to`）与旧版本锁定（无 UI） |
+| E2E-14 | 通过 | 健康检查列出缺价/缺规格书/未验证三类问题并导出 `bom-health.csv`（6036 B）；「生效区间与版本」面板保存 `effective_from=2026-12-20`，ECN 指定 2027-01-01 生效后工程版本 `1.0.2`、生效自 2027-01-01，旧快照 `1.0.0-…` 的 `meta.effective_to` 锁到 2026-12-31，版本历史两条均显示「只读锁定」 |
 
-## 4. 遗留缺陷（2026-12-17 晚已修第 1、2 条）
+## 4. 遗留缺陷（P1 六项已全部修完，剩 P2）
 
 1. ~~**MPN / 制造商录入缺失**~~（已修：新增 `MpnPanel` 面板，支持新建制造商、按 `(物料, MPN)` 去重保存/移除，导出带出 MPN）
-2. ~~**ECN 生效动作缺失**~~（已修：`EcnTimeline` 补「发起申请 → 批准 → 标记生效」，版本 patch +1 并派发 `EcnEffective`）
-3. **生效区间与版本锁定缺失**：`effective_from/to` 无 UI，无法验证「旧版本引用不受影响」。
-4. **阶段评审缺失**：只有 draft/released 两态，没有 review 环节，E2E-11 的「评审」无法执行。
-5. **差异清单导出缺失**：`BomCompare` 能对比，但发布版本差异没有导出入口。
-6. **权限未在组件层强制**：`Policy` 已定义，`ItemEditor/AlternatePanel/QuotePanel` 等未 `authorize()`，登录用户即可改，E2E-07 过不了。
-7. **ECN 自动记录噪声**：每条导入都写 `BomItem_created`，时间线仍会被刷屏（现已截断到 20 条）。
+2. ~~**ECN 生效动作缺失**~~（已修：`EcnTimeline` 补「发起申请 → 批准 → 标记生效」，版本 patch +1 并派发 `EcnEffective`；待批准记录另补「驳回」）
+3. ~~**生效区间与版本锁定缺失**~~（已修：新增 `VersionPanel`，生效起止日可维护、发布后起始日锁定、版本历史标注只读；ECN 日期生效时把旧快照区间锁到生效前一天）
+4. ~~**阶段评审缺失**~~（已修：`draft → review → released` 流转，「提交评审」要求已验证，支持驳回；草稿直接发布被拒）
+5. ~~**差异清单导出缺失**~~（已修：版本对比页「导出差异清单」输出 CSV，含变更类型/条目/位号/字段/原值/新值/版本）
+6. ~~**权限未在组件层强制**~~（已修：新增 `AuthorizesBomActions`，9 个写组件统一 `Gate::denies('bom.edit') → 403`；包内默认 Gate 不再覆盖宿主定义）
+7. **ECN 自动记录噪声**：每条导入/保存都写 `BomItem_created`/`BomProject_updated`，时间线仍会被刷屏（现截断最近 20 条）。
 8. **`lang/zh_CN/` 为空目录**：ServiceProvider 仍 `loadTranslationsFrom` 并发布 `ebom-translations` 标签，属空壳。
 9. **Composer 安装被安全公告阻断**：`phpspreadsheet ^5.0` 命中 advisory，宿主需 `composer config policy.advisories.block false` 才能装，INSTALL.md 需写明。
-10. **替代切换后供应商报价不随行**（新发现）：替代料 U2 的 SPN 与阶梯价记在原主料 U1 上，切换后条目指向 U2，导出 `SPN` 列为空、单价回落到通用档；需在切换时提示「请补录替代料 SPN/报价」。
+10. **替代切换后供应商报价不随行**：替代料 U2 的 SPN 与阶梯价记在原主料 U1 上，切换后条目指向 U2，导出 `SPN` 列为空、单价回落到通用档；需在切换时提示「请补录替代料 SPN/报价」。
+11. **归档包可读性未复核**：`SnapshotService::archive()` 能用，但把 PDF/ZIP 交给非开发同事读懂的验收（E2E-06）仍需人工评审。
 
 ## 5. 结论
 
-P1 首轮（MPN/制造商录入、ECN 生效升版）已补齐并在真实宿主验证：E2E-12、E2E-13 转为通过，E2E-11 只剩「阶段评审 + 差异清单导出」两项缺口。**发布门禁仍不建议放行**，剩余 P1 为生效区间/版本锁定、阶段评审、差异清单导出、组件层 `authorize()`；P2 为翻译空壳、ECN 噪声、安装策略文档、替代切换报价随行提示。
+P1 六项（MPN 录入、ECN 生效升版、生效区间与版本锁定、阶段评审、差异清单导出、组件层权限）已全部补齐并在真实宿主 `laravel12` 验证：E2E-07、11、12、13、14 转为通过，仅 E2E-06 因「归档包可读性需人工评审」保留部分通过。测试基线 63 tests / 257 assertions 全绿。
+
+**发布门禁只剩 P2 收尾**：ECN 自动记录降噪、`lang/zh_CN/` 空壳、INSTALL 写明 Composer advisory 与「卸载即清库」、替代切换时的报价随行提示。这四项不阻塞功能验收，建议随 `v0.4.0` 一并处理后再对外发版。

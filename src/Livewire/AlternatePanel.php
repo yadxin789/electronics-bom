@@ -11,10 +11,13 @@ use ElectronicsBom\Services\BomValidationService;
 use ElectronicsBom\Services\EcnService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use ElectronicsBom\Support\AuthorizesBomActions;
 use Livewire\Component;
 
 class AlternatePanel extends Component
 {
+    use AuthorizesBomActions;
+
     public int $projectId;
 
     /** 主物料（被替代的那一颗） */
@@ -34,6 +37,7 @@ class AlternatePanel extends Component
 
     public function add(): void
     {
+        $this->authorizeBom();
         $this->validate([
             'mainMaterialId' => ['required', 'integer', Rule::exists((new Material())->getTable(), 'id')],
             'materialId' => ['required', 'integer', 'different:mainMaterialId', Rule::exists((new Material())->getTable(), 'id')],
@@ -64,6 +68,7 @@ class AlternatePanel extends Component
 
     public function switchTo(int $itemId): void
     {
+        $this->authorizeBom();
         $alternate = AlternateItem::with('material')->findOrFail($itemId);
         $group = AlternateGroup::with('material')->findOrFail($alternate->group_id);
 
@@ -97,6 +102,7 @@ class AlternatePanel extends Component
 
     public function remove(int $itemId): void
     {
+        $this->authorizeBom();
         AlternateItem::whereKey($itemId)->delete();
         session()->flash('ebom.message', '替代料已移除');
     }

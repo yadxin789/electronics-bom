@@ -8,10 +8,13 @@ use ElectronicsBom\Models\Supplier;
 use ElectronicsBom\Models\SupplierPart;
 use ElectronicsBom\Services\BomValidationService;
 use ElectronicsBom\Services\QuoteTierMatcher;
+use ElectronicsBom\Support\AuthorizesBomActions;
 use Livewire\Component;
 
 class QuotePanel extends Component
 {
+    use AuthorizesBomActions;
+
     public int $projectId;
 
     public ?int $materialId = null;
@@ -43,6 +46,7 @@ class QuotePanel extends Component
 
     public function createSupplier(): void
     {
+        $this->authorizeBom();
         $this->validate(['newSupplierName' => 'required|string|max:120'], [], ['newSupplierName' => '供应商名称']);
 
         $supplier = Supplier::firstOrCreate(['name' => trim($this->newSupplierName)]);
@@ -52,6 +56,7 @@ class QuotePanel extends Component
 
     public function bindSupplierPart(): void
     {
+        $this->authorizeBom();
         $this->validate([
             'materialId' => 'required|integer',
             'supplierId' => 'required|integer',
@@ -71,6 +76,7 @@ class QuotePanel extends Component
 
     public function add(): void
     {
+        $this->authorizeBom();
         $this->validate([
             'materialId' => 'required|integer',
             'moq' => 'numeric|min:0.0001',

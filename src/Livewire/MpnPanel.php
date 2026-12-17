@@ -8,10 +8,13 @@ use ElectronicsBom\Models\Material;
 use ElectronicsBom\Models\MaterialMpn;
 use ElectronicsBom\Services\BomValidationService;
 use Illuminate\Validation\Rule;
+use ElectronicsBom\Support\AuthorizesBomActions;
 use Livewire\Component;
 
 class MpnPanel extends Component
 {
+    use AuthorizesBomActions;
+
     public int $projectId;
 
     public ?int $materialId = null;
@@ -29,6 +32,7 @@ class MpnPanel extends Component
 
     public function createManufacturer(): void
     {
+        $this->authorizeBom();
         $this->validate(['newManufacturerName' => 'required|string|max:120'], [], ['newManufacturerName' => '制造商名称']);
 
         Manufacturer::firstOrCreate(['name' => trim($this->newManufacturerName)]);
@@ -38,6 +42,7 @@ class MpnPanel extends Component
 
     public function add(): void
     {
+        $this->authorizeBom();
         $this->mpn = trim($this->mpn);
 
         $this->validate([
@@ -63,6 +68,7 @@ class MpnPanel extends Component
 
     public function remove(int $mpnId): void
     {
+        $this->authorizeBom();
         MaterialMpn::whereKey($mpnId)->delete();
         app(BomValidationService::class)->markStale(BomProject::findOrFail($this->projectId));
         session()->flash('ebom.message', 'MPN 已移除');

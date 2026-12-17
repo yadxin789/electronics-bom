@@ -46,4 +46,26 @@ abstract class TestCase extends Orchestra
             'root' => storage_path('app/electronics-bom/specs'),
         ]);
     }
+
+    /**
+     * 每次测试前把包视图重新发布到 testbench 宿主，避免用到旧的已发布副本。
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        \Illuminate\Support\Facades\Artisan::call('vendor:publish', ['--tag' => 'ebom-views', '--force' => true]);
+        \Illuminate\Support\Facades\Artisan::call('view:clear');
+    }
+
+    /**
+     * 组件层写操作要求已登录用户，测试统一用最小用户登录。
+     */
+    protected function actingAsBomUser(): \ElectronicsBom\Tests\Support\TestUser
+    {
+        $user = new \ElectronicsBom\Tests\Support\TestUser(['id' => 1]);
+        $this->actingAs($user);
+
+        return $user;
+    }
 }

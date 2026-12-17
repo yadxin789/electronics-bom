@@ -12,30 +12,39 @@
         </select>
         <input wire:model.live="content" placeholder="变更内容（必填）" />
         <input wire:model="reason" placeholder="变更原因（选填）" />
-        <button wire:click="request" @disabled(trim($content) === '')>提交申请</button>
+        <select wire:model.live="effectiveMode">
+            <option value="immediate">立即生效</option>
+            <option value="date">指定日期生效</option>
+        </select>
+        @if ($effectiveMode === 'date')
+            <input type="date" wire:model.live="effectiveDate" />
+        @endif
+        <button wire:click="request" @disabled(trim($content) === '' || ($effectiveMode === 'date' && $effectiveDate === ''))>提交申请</button>
         @error('content') <div class="ebom-error">{{ $message }}</div> @enderror
     </fieldset>
 
     <table class="ebom-table">
-        <thead><tr><th>时间</th><th>类型</th><th>内容</th><th>状态</th><th>版本</th><th></th></tr></thead>
+        <thead><tr><th>时间</th><th>类型</th><th>内容</th><th>状态</th><th>生效</th><th>版本</th><th></th></tr></thead>
         <tbody>
         @forelse ($ecns as $ecn)
             <tr>
                 <td>{{ $ecn->created_at?->format('Y-m-d H:i') }}</td>
                 <td>{{ \ElectronicsBom\Livewire\EcnTimeline::TYPES[$ecn->change_type] ?? $ecn->change_type }}</td>
                 <td>{{ $ecn->content }}</td>
-                <td>{{ $ecn->status }}</td>
+                <td>{{ ['draft' => '草稿', 'pending' => '待批准', 'approved' => '已批准', 'rejected' => '已驳回', 'effective' => '已生效'][$ecn->status] ?? $ecn->status }}</td>
+                <td>{{ $ecn->effective_mode === 'date' ? ($ecn->effective_date?->format('Y-m-d') ?? '待定') : '立即' }}</td>
                 <td>{{ $ecn->affected_version }}</td>
                 <td>
                     @if ($ecn->status === 'pending')
                         <button wire:click="approve({{ $ecn->id }})">批准</button>
+                        <button wire:click="reject({{ $ecn->id }})">驳回</button>
                     @elseif ($ecn->status === 'approved')
                         <button wire:click="markEffective({{ $ecn->id }})">标记生效</button>
                     @endif
                 </td>
             </tr>
         @empty
-            <tr><td colspan="6">暂无变更记录</td></tr>
+            <tr><td colspan="7">暂无变更记录</td></tr>
         @endforelse
         </tbody>
     </table>

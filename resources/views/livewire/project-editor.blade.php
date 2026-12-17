@@ -1,14 +1,21 @@
 <div class="ebom-card">
     <h1>{{ $project->name }} <small>{{ $project->version }}</small></h1>
-    <p>状态：{{ $project->status }}｜验证：{{ $project->validated ? '已验证' : '未验证' }}</p>
+    <p>状态：{{ ['draft' => '草稿', 'review' => '评审中', 'released' => '已发布', 'archived' => '已归档'][$project->status] ?? $project->status }}｜验证：{{ $project->validated ? '已验证' : '未验证' }}｜版本：{{ $project->version }}{{ $project->effective_from ? '｜生效自 '.$project->effective_from : '' }}{{ $project->effective_to ? ' 至 '.$project->effective_to : '' }}</p>
 
     <div class="ebom-toolbar">
         <button wire:click="verify">验证 BOM</button>
-        <button wire:click="publish">发布</button>
+        @if ($project->status === \ElectronicsBom\Models\BomProject::DRAFT)
+            <button wire:click="submitReview">提交评审</button>
+        @endif
+        @if ($project->status === \ElectronicsBom\Models\BomProject::REVIEW)
+            <button wire:click="publish">评审通过并发布</button>
+            <button wire:click="rejectReview">驳回评审</button>
+        @endif
         <button wire:click="snapshot">生成快照</button>
     </div>
 
     @if (session('ebom.message')) <div class="ebom-ok">{{ session('ebom.message') }}</div> @endif
+    @if (session('ebom.error')) <div class="ebom-error">{{ session('ebom.error') }}</div> @endif
 
     <div class="ebom-grid">
         <div>@livewire('ebom-bom-tree', ['projectId' => $project->id])</div>
@@ -18,6 +25,7 @@
     </div>
 
     @livewire('ebom-item-table', ['projectId' => $project->id])
+    @livewire('ebom-version-panel', ['projectId' => $project->id])
     <div>@livewire('ebom-item-editor')</div>
     @if (config('electronics-bom.features.alternates'))
         @livewire('ebom-alternate-panel', ['projectId' => $project->id])

@@ -19,6 +19,7 @@ class WalkthroughRegressionTest extends TestCase
 {
     public function test_reimport_updates_instead_of_duplicating_and_backfills_price(): void
     {
+        $this->actingAsBomUser();
         $project = BomProject::create(['name' => '重导入']);
 
         $rows = [[
@@ -55,6 +56,7 @@ class WalkthroughRegressionTest extends TestCase
 
     public function test_alternate_switch_replaces_item_material_and_records_ecn(): void
     {
+        $this->actingAsBomUser();
         $project = BomProject::create(['name' => '替代切换']);
 
         $main = Material::create(['part_number' => 'U1', 'name' => '主料']);
@@ -88,6 +90,7 @@ class WalkthroughRegressionTest extends TestCase
 
     public function test_released_project_blocks_item_edit(): void
     {
+        $this->actingAsBomUser();
         $project = BomProject::create(['name' => '已发布']);
         $project->status = BomProject::RELEASED;
         $project->save();

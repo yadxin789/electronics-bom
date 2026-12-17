@@ -4,7 +4,9 @@ namespace ElectronicsBom\Services;
 
 use ElectronicsBom\Events\EcnEffective;
 use ElectronicsBom\Models\BomProject;
+use ElectronicsBom\Models\BomSnapshot;
 use ElectronicsBom\Models\EcnRecord;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -46,12 +48,22 @@ class EcnService
             return;
         }
 
-        DB::transaction(function () use ($ecn): void {
+        $effectiveFrom = $ecn->effective_mode === EcnRecord::MODE_DATE && $ecn->effective_date
+            ? $ecn->effective_date->toDateString()
+            : null;
+
+        DB::transaction(function () use ($ecn, $effectiveFrom): void {
             $project = BomProject::query()->find($ecn->project_id);
 
             if ($project !== null) {
                 $nextVersion = $this->nextVersion((string) $project->version);
                 $project->version = $nextVersion;
+                $project->effective_from = $effectiveFrom ?: $project->effective_from;
+                $project->effective_to = null;
+                if ($project->status === BomProject::RELEASED) {
+                    // 新版本生效后回到草稿，旧版本仍由只读快照锁定，需重新评审发布
+                    $project->status = BomProject::DRAFT;
+                }
                 $project->saveQuietly();
                 $ecn->affected_version = $nextVersion;
             }
@@ -60,11 +72,35 @@ class EcnService
             $ecn->saveQuietly();
         });
 
+        if ($effectiveFrom !== null) {
+            $this->closePreviousVersion($ecn, $effectiveFrom);
+        }
+
         event(new EcnEffective(
             $ecn->id,
             (int) $ecn->project_id,
             (string) $ecn->affected_version
         ));
+    }
+
+    /**
+     * 新版本按日期生效时，把上一发布版本的生效截止日锁到生效前一天（只写快照 meta，快照仍只读）。
+     */
+    protected function closePreviousVersion(EcnRecord $ecn, string $effectiveFrom): void
+    {
+        $previous = BomSnapshot::query()
+            ->where('project_id', $ecn->project_id)
+            ->latest('id')
+            ->first();
+
+        if ($previous === null) {
+            return;
+        }
+
+        $meta = $previous->meta ?? [];
+        $meta['effective_to'] = Carbon::parse($effectiveFrom)->subDay()->toDateString();
+        $previous->meta = $meta;
+        $previous->saveMetadata();
     }
 
     protected function nextVersion(string $version): string

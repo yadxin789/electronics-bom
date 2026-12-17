@@ -4,11 +4,14 @@ namespace ElectronicsBom\Livewire;
 
 use ElectronicsBom\Models\Attachment;
 use Illuminate\Support\Facades\Auth;
+use ElectronicsBom\Support\AuthorizesBomActions;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
 class AttachmentPanel extends Component
 {
+    use AuthorizesBomActions;
+
     use WithFileUploads;
 
     public string $attachableType = '';
@@ -30,6 +33,7 @@ class AttachmentPanel extends Component
      */
     public function updatedFile(): void
     {
+        $this->authorizeBom();
         if ($this->file) {
             $this->upload();
         }
@@ -37,6 +41,7 @@ class AttachmentPanel extends Component
 
     public function upload(): void
     {
+        $this->authorizeBom();
         if (! $this->file) {
             return;
         }

@@ -26,6 +26,7 @@ use ElectronicsBom\Livewire\MpnPanel;
 use ElectronicsBom\Livewire\ProjectEditor;
 use ElectronicsBom\Livewire\ProjectList;
 use ElectronicsBom\Livewire\QuotePanel;
+use ElectronicsBom\Livewire\VersionPanel;
 use ElectronicsBom\Livewire\WhereUsed;
 use ElectronicsBom\Observers\BomObserver;
 use ElectronicsBom\Support\FeatureGate;
@@ -99,6 +100,7 @@ class ElectronicsBomServiceProvider extends ServiceProvider
         if ($features->enabled('quotes')) {
             Livewire::component('ebom-quote-panel', QuotePanel::class);
         Livewire::component('ebom-mpn-panel', MpnPanel::class);
+        Livewire::component('ebom-version-panel', VersionPanel::class);
         }
 
         if ($features->enabled('ecn')) {
@@ -175,7 +177,10 @@ class ElectronicsBomServiceProvider extends ServiceProvider
             'bom.snapshot',
             'bom.export',
         ] as $ability) {
-            Gate::define($ability, fn ($user): bool => $user !== null);
+            // 宿主可能已定义同名 Gate（自定义角色/权限），不覆盖宿主定义
+            if (! Gate::has($ability)) {
+                Gate::define($ability, fn ($user): bool => $user !== null);
+            }
         }
     }
 }

@@ -56,6 +56,17 @@
 - 走查补充：导出「询价 BOM」的 MPN 列已能带出面板录入的制造商料号（`U2 → IRF3205PBF`）
 - 测试基线：55 tests / 224 assertions 全绿（新增 `tests/Feature/MpnAndEcnFlowTest.php` 4 用例：制造商新建 + MPN 去重更新/移除/置待验证、必填校验、ECN 全链路升版 + 事件、空内容拒绝）
 
+### P1 收尾（2026-12-17，第二轮）
+
+- **生效区间与版本锁定**：新增 `Livewire\VersionPanel`（`ebom-version-panel`，挂在工程详情页）。维护当前版本 `effective_from/to`（`after_or_equal` 校验）；已发布版本的生效起始日锁定、只允许提前关闭截止日；版本历史表列出每个发布快照的版本号、快照标识、校验和、发布时间、生效截止与「只读锁定」状态
+- **ECN 指定日期生效**：`EcnTimeline` 增加生效方式（立即 / 指定日期）。`EcnService::markEffective()` 在日期模式下把工程 `effective_from` 置为该日期、清空 `effective_to`，并把上一发布快照的 `meta.effective_to` 锁到生效前一天（写元数据，快照仍只读）；已发布工程在 ECN 生效后回到草稿，旧版本由只读快照锁定，需重新评审发布
+- **阶段评审**：工程状态流转补齐 `draft → review → released`。新增「提交评审」（要求 BOM 已验证）、「评审通过并发布」、「驳回评审」；从草稿直接发布会被拒绝并提示先提交评审
+- **版本差异清单导出**：`BomCompare` 新增「导出差异清单」，按「变更类型 / 条目 / 位号 / 字段 / 原值 / 新值 / 基准版本 / 对比版本」输出 CSV（UTF-8 BOM），新增/删除/参数变更/成本变化四类全部覆盖；`BomCompareService` 的变更条目补带位号
+- **ECN 驳回**：待批准的 ECN 可驳回（ECN 不可删除，驳回是唯一关闭方式）
+- **组件层权限**：新增 `Support\AuthorizesBomActions`，`ProjectEditor / ItemEditor / AlternatePanel / QuotePanel / MpnPanel / AttachmentPanel / ImportWizard / VersionPanel / EcnTimeline` 写操作前统一 `Gate::denies('bom.edit')` → 403；包内默认 Gate 改为「宿主已定义则不覆盖」，宿主可用自定义角色覆盖
+- **测试基建**：`tests/TestCase.php` 每次用例前重发布 `ebom-views` 并清视图缓存（此前测试跑的是过期视图副本）；新增 `tests/Support/TestUser.php` 与 `actingAsBomUser()`；新增 `tests/Feature/VersionReviewAuthorizationTest.php` 8 用例
+- 测试基线：63 tests / 257 assertions 全绿
+
 ---
 
 ## [0.4.0] - 2026-12-16

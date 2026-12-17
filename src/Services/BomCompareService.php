@@ -35,6 +35,7 @@ class BomCompareService
                 if (($old[$field] ?? null) !== ($item[$field] ?? null)) {
                     $changed[] = [
                         'item_id' => $id,
+                        'designators' => $item['designators'] ?? [],
                         'field' => $field,
                         'from' => $old[$field] ?? null,
                         'to' => $item[$field] ?? null,
@@ -45,6 +46,7 @@ class BomCompareService
             if (($old['unit_price_minor'] ?? null) !== ($item['unit_price_minor'] ?? null)) {
                 $costChanged[] = [
                     'item_id' => $id,
+                    'designators' => $item['designators'] ?? [],
                     'from' => $old['unit_price_minor'] ?? null,
                     'to' => $item['unit_price_minor'] ?? null,
                 ];

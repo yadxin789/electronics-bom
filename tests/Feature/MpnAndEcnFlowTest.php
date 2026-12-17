@@ -22,6 +22,7 @@ class MpnAndEcnFlowTest extends TestCase
 {
     public function test_mpn_panel_creates_manufacturer_and_saves_mpn_once(): void
     {
+        $this->actingAsBomUser();
         $project = BomProject::create(['name' => 'MPN 录入']);
         $project->validated = true;
         $project->save();
@@ -70,6 +71,7 @@ class MpnAndEcnFlowTest extends TestCase
 
     public function test_mpn_panel_requires_material_and_mpn(): void
     {
+        $this->actingAsBomUser();
         $project = BomProject::create(['name' => 'MPN 校验']);
 
         Livewire::test(MpnPanel::class, ['projectId' => $project->id])
@@ -79,6 +81,7 @@ class MpnAndEcnFlowTest extends TestCase
 
     public function test_ecn_request_approve_and_effective_bumps_version_and_fires_event(): void
     {
+        $this->actingAsBomUser();
         Event::fake([EcnEffective::class]);
 
         $project = BomProject::create(['name' => 'ECN 升版']);
@@ -116,8 +119,29 @@ class MpnAndEcnFlowTest extends TestCase
         });
     }
 
+    public function test_pending_ecn_can_be_rejected_and_not_marked_effective(): void
+    {
+        $this->actingAsBomUser();
+
+        $project = BomProject::create(['name' => 'ECN 驳回']);
+
+        $component = Livewire::test(EcnTimeline::class, ['projectId' => $project->id])
+            ->set('content', '误提交的变更')
+            ->call('request');
+
+        $ecn = EcnRecord::where('project_id', $project->id)->latest('id')->first();
+
+        $component->call('reject', $ecn->id)->assertHasNoErrors();
+        $this->assertSame(EcnRecord::REJECTED, $ecn->fresh()->status);
+
+        $component->call('markEffective', $ecn->id);
+        $this->assertSame('1.0.0', $project->fresh()->version);
+        $this->assertSame(EcnRecord::REJECTED, $ecn->fresh()->status);
+    }
+
     public function test_ecn_request_rejects_empty_content(): void
     {
+        $this->actingAsBomUser();
         $project = BomProject::create(['name' => 'ECN 校验']);
 
         Livewire::test(EcnTimeline::class, ['projectId' => $project->id])

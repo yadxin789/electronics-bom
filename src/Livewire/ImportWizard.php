@@ -4,11 +4,14 @@ namespace ElectronicsBom\Livewire;
 
 use ElectronicsBom\Models\BomProject;
 use ElectronicsBom\Services\BomImportService;
+use ElectronicsBom\Support\AuthorizesBomActions;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
 class ImportWizard extends Component
 {
+    use AuthorizesBomActions;
+
     use WithFileUploads;
 
     public ?int $projectId = null;
@@ -21,6 +24,7 @@ class ImportWizard extends Component
 
     public function import(): void
     {
+        $this->authorizeBom();
         if (! $this->projectId) {
             $this->result = ['imported' => 0, 'errors' => ['请先选择工程。']];
 
