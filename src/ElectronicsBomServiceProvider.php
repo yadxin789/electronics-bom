@@ -20,6 +20,8 @@ use ElectronicsBom\Livewire\CodingSettings;
 use ElectronicsBom\Livewire\CommandPalette;
 use ElectronicsBom\Livewire\DocumentCenter;
 use ElectronicsBom\Livewire\DocumentPanel;
+use ElectronicsBom\Livewire\EcnCenter;
+use ElectronicsBom\Livewire\EcnDetail;
 use ElectronicsBom\Livewire\EcnTimeline;
 use ElectronicsBom\Livewire\ExportPanel;
 use ElectronicsBom\Livewire\GlobalSearch;
@@ -33,6 +35,7 @@ use ElectronicsBom\Livewire\MaterialList;
 use ElectronicsBom\Livewire\MpnPanel;
 use ElectronicsBom\Livewire\ProjectEditor;
 use ElectronicsBom\Livewire\ProjectList;
+use ElectronicsBom\Livewire\ProjectTimeline;
 use ElectronicsBom\Livewire\QuotePanel;
 use ElectronicsBom\Livewire\VersionPanel;
 use ElectronicsBom\Livewire\WhereUsed;
@@ -128,6 +131,11 @@ class ElectronicsBomServiceProvider extends ServiceProvider
         // v2 工作台与命令面板
         Livewire::component('ebom-workbench', Workbench::class);
         Livewire::component('ebom-command-palette', CommandPalette::class);
+
+        // v2 变更管理
+        Livewire::component('ebom-ecn-center', EcnCenter::class);
+        Livewire::component('ebom-ecn-detail', EcnDetail::class);
+        Livewire::component('ebom-project-timeline', ProjectTimeline::class);
 
         if ($features->enabled('material_library')) {
             Livewire::component('ebom-category-tree', CategoryTree::class);
@@ -238,6 +246,7 @@ class ElectronicsBomServiceProvider extends ServiceProvider
             'bom.export',
             'bom.document.confidential',
             'bom.document.secret',
+            'bom.ecn.approve',
         ] as $ability) {
             // 宿主可能已定义同名 Gate（自定义角色/权限），不覆盖宿主定义
             if (! Gate::has($ability)) {

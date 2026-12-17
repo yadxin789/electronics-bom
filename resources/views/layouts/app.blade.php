@@ -43,7 +43,7 @@
             @if (config('electronics-bom.features.excel_export'))
                 <a class="ebom-menu-item {{ request()->routeIs('ebom.export') ? 'is-active' : '' }}" href="{{ route('ebom.export') }}">导出</a>
             @endif
-            <span class="ebom-menu-item is-disabled">变更管理 <em>规划中</em></span>
+            <a class="ebom-menu-item {{ request()->routeIs('ebom.ecn.*') ? 'is-active' : '' }}" href="{{ route('ebom.ecn.index') }}">变更管理</a>
         </nav>
     </aside>
 

@@ -9,12 +9,53 @@ use ElectronicsBom\Models\EcnRecord;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use LogicException;
 
 /**
- * ECN（D10）：记录、审批回推、生效升版与事件。
+ * ECN（D10）：记录、审批回推、生效升版、生效快照与事件。
  */
 class EcnService
 {
+    /** 合法状态流转（其余一律拒绝）。 */
+    public const TRANSITIONS = [
+        EcnRecord::DRAFT => [EcnRecord::PENDING],
+        EcnRecord::PENDING => [EcnRecord::APPROVED, EcnRecord::REJECTED],
+        EcnRecord::APPROVED => [EcnRecord::EFFECTIVE],
+        EcnRecord::REJECTED => [],
+        EcnRecord::EFFECTIVE => [],
+    ];
+
+    public function canTransition(EcnRecord $ecn, string $to): bool
+    {
+        return in_array($to, self::TRANSITIONS[$ecn->status] ?? [], true);
+    }
+
+    /**
+     * 状态流转入口（宿主审批回推也走这里）：非法流转直接抛错。
+     */
+    public function transition(EcnRecord $ecn, string $to, ?int $approverId = null, ?string $note = null): EcnRecord
+    {
+        if (! $this->canTransition($ecn, $to)) {
+            throw new LogicException("ECN 不能从 {$ecn->status} 流转到 {$to}。");
+        }
+
+        if ($to === EcnRecord::APPROVED || $to === EcnRecord::REJECTED) {
+            $this->approve($ecn, $to === EcnRecord::APPROVED, $approverId, $note);
+
+            return $ecn;
+        }
+
+        if ($to === EcnRecord::EFFECTIVE) {
+            $this->markEffective($ecn);
+
+            return $ecn;
+        }
+
+        $ecn->status = $to;
+        $ecn->save();
+
+        return $ecn;
+    }
     public function record(
         BomProject $project,
         string $changeType,
@@ -48,6 +89,10 @@ class EcnService
             return;
         }
 
+        if (in_array($ecn->status, [EcnRecord::DRAFT, EcnRecord::REJECTED], true)) {
+            throw new LogicException("状态为 {$ecn->status} 的 ECN 不能直接生效，请先提交审批。");
+        }
+
         $effectiveFrom = $ecn->effective_mode === EcnRecord::MODE_DATE && $ecn->effective_date
             ? $ecn->effective_date->toDateString()
             : null;
@@ -76,11 +121,36 @@ class EcnService
             $this->closePreviousVersion($ecn, $effectiveFrom);
         }
 
+        // 生效即留档：生成只读快照（立即 / 指定日期 / 批次三种模式一致）
+        $this->createEffectiveSnapshot($ecn, $effectiveFrom);
+
         event(new EcnEffective(
             $ecn->id,
             (int) $ecn->project_id,
             (string) $ecn->affected_version
         ));
+    }
+
+    /** 生效快照：只读、带校验和，并回写到 ECN.snapshot_id。 */
+    protected function createEffectiveSnapshot(EcnRecord $ecn, ?string $effectiveFrom): void
+    {
+        $project = BomProject::query()->find($ecn->project_id);
+
+        if (! $project) {
+            return;
+        }
+
+        $snapshot = app(SnapshotService::class)->create($project);
+
+        if ($effectiveFrom !== null) {
+            $meta = $snapshot->meta;
+            $meta['effective_from'] = $effectiveFrom;
+            $snapshot->meta = $meta;
+            $snapshot->saveMetadata();
+        }
+
+        $ecn->snapshot_id = $snapshot->id;
+        $ecn->saveQuietly();
     }
 
     /**

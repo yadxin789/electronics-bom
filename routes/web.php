@@ -1,10 +1,13 @@
 <?php
 
 use ElectronicsBom\Http\Controllers\DocumentController;
+use ElectronicsBom\Http\Controllers\EcnController;
 use ElectronicsBom\Livewire\BomCompare;
 use ElectronicsBom\Livewire\CategoryManager;
 use ElectronicsBom\Livewire\CodingSettings;
 use ElectronicsBom\Livewire\DocumentCenter;
+use ElectronicsBom\Livewire\EcnCenter;
+use ElectronicsBom\Livewire\EcnDetail;
 use ElectronicsBom\Livewire\ExportPanel;
 use ElectronicsBom\Livewire\GlobalSearch;
 use ElectronicsBom\Livewire\HealthPanel;
@@ -14,9 +17,12 @@ use ElectronicsBom\Livewire\MaterialForm;
 use ElectronicsBom\Livewire\MaterialList;
 use ElectronicsBom\Livewire\ProjectEditor;
 use ElectronicsBom\Livewire\ProjectList;
+use ElectronicsBom\Livewire\ProjectTimeline;
 use ElectronicsBom\Livewire\WhereUsed;
 use ElectronicsBom\Livewire\Workbench;
 use ElectronicsBom\Support\FeatureGate;
+use Illuminate\Auth\Middleware\Authenticate;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 
 $features = app(FeatureGate::class);
@@ -51,7 +57,17 @@ Route::middleware(config('electronics-bom.route.middleware', ['web', 'auth']))
         // BOM 工程
         Route::get('/projects', ProjectList::class)->name('projects.index');
         Route::get('/projects/create', ProjectList::class)->name('projects.create');
+        Route::get('/projects/{project}/timeline', ProjectTimeline::class)->name('projects.timeline');
         Route::get('/projects/{project}', ProjectEditor::class)->name('projects.edit');
+
+        // 变更管理（ECN）
+        Route::get('/ecn', EcnCenter::class)->name('ecn.index');
+        Route::get('/ecn/{ecn}', EcnDetail::class)->name('ecn.show');
+        Route::get('/ecn/{ecn}/status', [EcnController::class, 'status'])->name('ecn.status');
+        // 宿主审批回推：允许 OA/钉钉等服务端调用（签名见 config electronics-bom.ecn.webhook_secret）
+        Route::post('/ecn/{ecn}/decision', [EcnController::class, 'decision'])
+            ->withoutMiddleware([Authenticate::class, ValidateCsrfToken::class])
+            ->name('ecn.decision');
 
         Route::get('/health', HealthPanel::class)->name('health');
         Route::get('/compare', BomCompare::class)->name('compare');

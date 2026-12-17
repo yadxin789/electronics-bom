@@ -21,6 +21,7 @@
         </div>
         <div class="ebom-page-actions">
             <a class="ebom-btn" href="{{ route('ebom.projects.index') }}">返回列表</a>
+            <a class="ebom-btn" href="{{ route('ebom.projects.timeline', ['project' => $project->id]) }}">版本时间轴</a>
             <button type="button" class="ebom-btn" wire:click="verify">验证 BOM</button>
             @if ($project->status === \ElectronicsBom\Models\BomProject::DRAFT)
                 <button type="button" class="ebom-btn ebom-btn-primary" wire:click="submitReview">提交评审</button>

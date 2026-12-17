@@ -33,23 +33,56 @@ class SnapshotService
             $suffix++;
         }
 
+        $rows = $items->map(function (BomItem $item): array {
+            $targetQty = (float) $item->quantity > 0 ? (float) $item->quantity : 1.0;
+
+            return array_merge($item->toArray(), [
+                'unit_price_minor' => $this->cost->forItem($item, $targetQty)['unit_price_minor'],
+            ]);
+        })->all();
+
         return BomSnapshot::create([
             'project_id' => $project->id,
             'version' => $version,
             'checksum' => $this->checksum->compute($project),
             'meta' => [
                 'project' => $project->only(['id', 'name', 'version']),
-                'items' => $items->map(function (BomItem $item): array {
-                    $targetQty = (float) $item->quantity > 0 ? (float) $item->quantity : 1.0;
-
-                    return array_merge($item->toArray(), [
-                        'unit_price_minor' => $this->cost->forItem($item, $targetQty)['unit_price_minor'],
-                    ]);
-                })->all(),
+                'items' => $rows,
+                'items_checksum' => $this->itemsHash($rows),
                 'ecns' => $project->ecns()->get()->toArray(),
             ],
             'is_readonly' => true,
         ]);
+    }
+
+    /**
+     * 快照内容自身指纹（用于检测 meta 被篡改，与“当前 BOM 是否一致”是两个概念）。
+     *
+     * @param  array<int,array<string,mixed>>  $items
+     */
+    public function itemsHash(array $items): string
+    {
+        $normalized = array_map(function (array $row): array {
+            ksort($row);
+
+            return $row;
+        }, $items);
+
+        usort($normalized, fn (array $a, array $b): int => ((int) ($a['id'] ?? 0)) <=> ((int) ($b['id'] ?? 0)));
+
+        return hash('sha256', json_encode($normalized, JSON_UNESCAPED_UNICODE));
+    }
+
+    /** 快照自身是否被改动过（老快照无指纹时视为可信）。 */
+    public function verifyIntegrity(BomSnapshot $snapshot): bool
+    {
+        $stored = $snapshot->meta['items_checksum'] ?? null;
+
+        if (! $stored) {
+            return true;
+        }
+
+        return hash_equals((string) $stored, $this->itemsHash((array) ($snapshot->meta['items'] ?? [])));
     }
 
     public function verify(BomSnapshot $snapshot): bool

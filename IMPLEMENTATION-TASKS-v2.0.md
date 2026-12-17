@@ -19,7 +19,8 @@
 | M2 BOM 编辑器 | T201–T218 | ✅ 主体 | 迁移/模型/行服务/三区编辑器/26 列可配置/行内编辑/扫码添加/批量/汇总/校验/成本三口径/CSV 导出/工程列表改版 已完成；**T213 拖拽、T216 500 行压测 未做**（移动改用上移/下移/降级/升级按钮） |
 | M3 文档中心 | T301–T315 | ✅ 主体 | 三表 + 上传/多版本/回滚 + 关联解绑 + ZIP 归档（按类型分目录+清单） + 文件中心（筛选/批量作废/回收站/预览抽屉/版本抽屉） + 物料文件页签 + BOM 行附件抽屉 + 历史附件迁移命令 + 密级 Gate；**T307 未走队列**（同步打包，200 文件量级够用） |
 | M4 搜索与工作台 | T401–T408 | ✅ | `SearchDriver` 契约 + LIKE / SQLite FTS5(trigram) 双驱动，`auto` 自动降级；权重（精确料号/MPN/前缀/量产/最近查看）+ 物料浏览记录表；Ctrl+K 命令面板；工作台 KPI/6 大类分布/最近工程/最近文档/最近搜索；`/bom` 改为工作台、工程列表移到 `/bom/projects`；压测命令 2 万物料 P95 ≈ 56 ms；**T407 未做独立 tests/Benchmark 目录**（用 `ebom:search-benchmark` 命令替代） |
-| M5–M6 | T501–T612 | ⬜ | 未开始 |
+| M5 变更与版本 | T501–T510 | ✅ | `EcnService` 严格状态机（draft→pending→approved→effective，rejected/effective 终态）+ 生效即生成只读快照并回写 `ecn.snapshot_id`；快照 `items_checksum` 自身指纹 + `verifyIntegrity()`；变更中心（状态/类型/工程/逾期筛选、就地批准/驳回/生效）、变更详情（三步流程、影响评估、旧料处置、生效方式三选一、生效后禁编辑）、工程版本时间轴（快照+ECN 合并倒序、完整性徽标）；差异对比三色（新增/删除/参数/成本）+ 导出带层级/行号/位号/料号/名称，快照被篡改则拒绝对比与导出；`POST /bom/ecn/{id}/decision` 支持宿主登录用户或 HMAC 签名回推（`EBOM_ECN_WEBHOOK_SECRET`）；10 个新用例，全量 135 tests / 536 assertions 全绿 |
+| M6 交付与验收 | T601–T612 | ⬜ | 未开始 |
 
 > 2026-12-17 回填：M1 全部完成。宿主 `laravel12` 已执行 8 个迁移、`vendor:publish`（views/assets）、`ebom:seed-categories`（新增 159 节点），管理员 `admin@admin.com / 123456` 已就绪。
 >

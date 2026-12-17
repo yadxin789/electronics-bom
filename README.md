@@ -135,6 +135,21 @@ return [
 - 按契约发布 BOM 发布 / ECN 生效 / 成本快照事件，宿主可监听并对接自有流程；入站接收物料/供应商同步与审批结果回推。
 - 包不做多租户；数据归属与组织隔离由宿主 ERP/MES/PM 负责。
 
+### 页面地图（v2.0）
+
+| 路径 | 页面 |
+|---|---|
+| `/bom` | 工作台（KPI / 六大类分布 / 最近工程与文档） |
+| `/bom/projects`、`/bom/projects/{id}` | BOM 工程列表、三区编辑器 |
+| `/bom/projects/{id}/timeline` | 版本时间轴（快照 + ECN 合并倒序） |
+| `/bom/materials`、`/bom/materials/{id}` | 物料列表（可筛选）、物料详情（六页签） |
+| `/bom/categories`、`/bom/coding` | 分类管理、料号编码规则 |
+| `/bom/documents` | 文档中心（多版本 / 回收站 / 打包下载） |
+| `/bom/ecn`、`/bom/ecn/{id}` | 变更中心、变更单详情（审批 / 影响评估 / 生效方式） |
+| `/bom/compare?from=&to=` | 版本差异对比（三色 + 导出差异清单） |
+
+审批回推：`POST /bom/ecn/{id}/decision`（body `status` / `note` / `approver_id`）。宿主登录用户需 `bom.ecn.approve`；服务端调用可改用 HMAC 签名——请求体原文用 `EBOM_ECN_WEBHOOK_SECRET` 做 SHA-256 HMAC，放入 `X-EBOM-Signature` 头。`GET /bom/ecn/{id}/status` 返回当前状态与可流转目标。
+
 ---
 
 ## Artisan 命令
