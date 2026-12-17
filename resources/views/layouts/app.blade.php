@@ -37,6 +37,9 @@
 
             <div class="ebom-menu-group">数据与设置</div>
             <a class="ebom-menu-item {{ request()->routeIs('ebom.settings.coding') ? 'is-active' : '' }}" href="{{ route('ebom.settings.coding') }}">编码规则</a>
+            <a class="ebom-menu-item {{ request()->routeIs('ebom.settings.index') ? 'is-active' : '' }}" href="{{ route('ebom.settings.index') }}">系统设置</a>
+            <a class="ebom-menu-item {{ request()->routeIs('ebom.labels') ? 'is-active' : '' }}" href="{{ route('ebom.labels') }}">标签打印</a>
+            <a class="ebom-menu-item {{ request()->routeIs('ebom.exports') ? 'is-active' : '' }}" href="{{ route('ebom.exports') }}">导出中心</a>
             @if (config('electronics-bom.features.material_library'))
                 <a class="ebom-menu-item {{ request()->routeIs('ebom.import') ? 'is-active' : '' }}" href="{{ route('ebom.import') }}">导入</a>
             @endif

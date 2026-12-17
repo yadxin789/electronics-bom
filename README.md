@@ -147,8 +147,30 @@ return [
 | `/bom/documents` | 文档中心（多版本 / 回收站 / 打包下载） |
 | `/bom/ecn`、`/bom/ecn/{id}` | 变更中心、变更单详情（审批 / 影响评估 / 生效方式） |
 | `/bom/compare?from=&to=` | 版本差异对比（三色 + 导出差异清单） |
+| `/bom/labels?materials=1,2` | 标签打印（70×50 / 50×30 / 40×30，Code128 + QR） |
+| `/bom/exports` | 导出中心（9 种模板 × 可选列 × xlsx/csv） |
+| `/bom/settings` | 系统设置（存储上限 / 搜索驱动 / 标签默认值 / 功能开关） |
 
 审批回推：`POST /bom/ecn/{id}/decision`（body `status` / `note` / `approver_id`）。宿主登录用户需 `bom.ecn.approve`；服务端调用可改用 HMAC 签名——请求体原文用 `EBOM_ECN_WEBHOOK_SECRET` 做 SHA-256 HMAC，放入 `X-EBOM-Signature` 头。`GET /bom/ecn/{id}/status` 返回当前状态与可流转目标。
+
+### 能力清单（Gate）
+
+默认只要求登录；宿主可在自己的 `AuthServiceProvider` 里按角色重定义同名 Gate（包不会覆盖已存在的定义）。
+
+| 能力 | 覆盖操作 | 默认 |
+|---|---|---|
+| `bom.view` / `bom.create` / `bom.edit` / `bom.delete` | 工程与条目读写删 | 登录即可 |
+| `bom.snapshot` / `bom.export` | 生成快照 / 导出（含导出中心） | 登录即可 |
+| `bom.material.create` / `bom.material.edit` / `bom.material.delete` | 物料主数据维护 | 登录即可 |
+| `bom.document.upload` / `bom.document.delete` | 文档上传 / 作废 | 登录即可 |
+| `bom.document.confidential` / `bom.document.secret` | 查看机密 / 绝密文档 | **拒绝**（负责人、上传人例外） |
+| `bom.ecn.approve` | 批准 / 驳回 / 生效、审批回推 | 登录即可 |
+| `bom.label.print` | 标签打印 | 登录即可 |
+| `bom.settings.manage` | 保存系统设置 | 登录即可 |
+
+### 设置项（`/bom/settings`，落库覆盖 config）
+
+`documents.max_mb`、`documents.retention_days`、`search.driver`（auto/fts/like）、`labels.default_template`、`labels.copies`、`labels.auto_print`、`features.*`（六项开关）。保存后 Provider 在 boot 时覆盖运行时配置，下一次请求生效。
 
 ---
 
@@ -159,6 +181,11 @@ return [
 | `php artisan ebom:install` | 发布配置/模板/视图资源并执行迁移（幂等） |
 | `php artisan ebom:uninstall` | 回滚迁移、清理已发布资源与配置 |
 | `php artisan ebom:dsl:validate {file}` | 脱离 UI 校验 `.bomtemplate` 文件 |
+| `php artisan ebom:upgrade-v2 [--dry-run]` | 0.4.x → 2.0 升级：迁移、分类种子、行号回填、附件迁移、索引重建（幂等） |
+| `php artisan ebom:demo-check` | 端到端八步自检（分类/取号/建 BOM/校验/成本/发布快照/换料 ECN/文档与标签搜索） |
+| `php artisan ebom:seed-categories` | 写入 6 大类 / 38 中类 / 115 小类分类目录（幂等） |
+| `php artisan ebom:search-rebuild` / `ebom:search-benchmark` | 重建全文索引 / 2 万物料压测 P50·P95 |
+| `php artisan ebom:migrate-documents` / `ebom:documents-purge` | 历史附件迁移 / 回收站物理清理 |
 
 ---
 

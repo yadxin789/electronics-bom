@@ -2,6 +2,7 @@
 
 namespace ElectronicsBom;
 
+use ElectronicsBom\Console\DemoCheckCommand;
 use ElectronicsBom\Console\InstallCommand;
 use ElectronicsBom\Console\MigrateDocumentsCommand;
 use ElectronicsBom\Console\PurgeDocumentsCommand;
@@ -9,6 +10,7 @@ use ElectronicsBom\Console\RebuildSearchIndexCommand;
 use ElectronicsBom\Console\SearchBenchmarkCommand;
 use ElectronicsBom\Console\SeedCategoriesCommand;
 use ElectronicsBom\Console\UninstallCommand;
+use ElectronicsBom\Console\UpgradeV2Command;
 use ElectronicsBom\Console\ValidateTemplateCommand;
 use ElectronicsBom\Livewire\AlternatePanel;
 use ElectronicsBom\Livewire\AttachmentPanel;
@@ -23,12 +25,14 @@ use ElectronicsBom\Livewire\DocumentPanel;
 use ElectronicsBom\Livewire\EcnCenter;
 use ElectronicsBom\Livewire\EcnDetail;
 use ElectronicsBom\Livewire\EcnTimeline;
+use ElectronicsBom\Livewire\ExportCenter;
 use ElectronicsBom\Livewire\ExportPanel;
 use ElectronicsBom\Livewire\GlobalSearch;
 use ElectronicsBom\Livewire\HealthPanel;
 use ElectronicsBom\Livewire\ImportWizard;
 use ElectronicsBom\Livewire\ItemEditor;
 use ElectronicsBom\Livewire\ItemTable;
+use ElectronicsBom\Livewire\LabelPrinter;
 use ElectronicsBom\Livewire\MaterialDetail;
 use ElectronicsBom\Livewire\MaterialForm;
 use ElectronicsBom\Livewire\MaterialList;
@@ -37,6 +41,7 @@ use ElectronicsBom\Livewire\ProjectEditor;
 use ElectronicsBom\Livewire\ProjectList;
 use ElectronicsBom\Livewire\ProjectTimeline;
 use ElectronicsBom\Livewire\QuotePanel;
+use ElectronicsBom\Livewire\Settings;
 use ElectronicsBom\Livewire\VersionPanel;
 use ElectronicsBom\Livewire\WhereUsed;
 use ElectronicsBom\Livewire\Workbench;
@@ -49,6 +54,7 @@ use ElectronicsBom\Models\Material;
 use ElectronicsBom\Models\QuoteTier;
 use ElectronicsBom\Observers\BomObserver;
 use ElectronicsBom\Search\FtsSearchDriver;
+use ElectronicsBom\Services\SettingService;
 use ElectronicsBom\Support\FeatureGate;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -65,6 +71,8 @@ class ElectronicsBomServiceProvider extends ServiceProvider
             __DIR__.'/../config/electronics-bom.php',
             'electronics-bom'
         );
+
+        $this->app->singleton(SettingService::class);
     }
 
     /**
@@ -73,6 +81,9 @@ class ElectronicsBomServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->publishResources();
+
+        // 先应用宿主在设置页改过的配置（功能开关/存储/搜索驱动），再注册路由与组件
+        $this->app->make(SettingService::class)->applyToConfig();
 
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
@@ -89,6 +100,8 @@ class ElectronicsBomServiceProvider extends ServiceProvider
                 PurgeDocumentsCommand::class,
                 RebuildSearchIndexCommand::class,
                 SearchBenchmarkCommand::class,
+                UpgradeV2Command::class,
+                DemoCheckCommand::class,
             ]);
         }
 
@@ -136,6 +149,11 @@ class ElectronicsBomServiceProvider extends ServiceProvider
         Livewire::component('ebom-ecn-center', EcnCenter::class);
         Livewire::component('ebom-ecn-detail', EcnDetail::class);
         Livewire::component('ebom-project-timeline', ProjectTimeline::class);
+
+        // v2 标签 / 导出中心 / 设置
+        Livewire::component('ebom-label-printer', LabelPrinter::class);
+        Livewire::component('ebom-export-center', ExportCenter::class);
+        Livewire::component('ebom-settings', Settings::class);
 
         if ($features->enabled('material_library')) {
             Livewire::component('ebom-category-tree', CategoryTree::class);
@@ -247,6 +265,14 @@ class ElectronicsBomServiceProvider extends ServiceProvider
             'bom.document.confidential',
             'bom.document.secret',
             'bom.ecn.approve',
+            // v2 细粒度能力：物料 / 文档 / 标签 / 设置，宿主可按角色授权
+            'bom.material.create',
+            'bom.material.edit',
+            'bom.material.delete',
+            'bom.document.upload',
+            'bom.document.delete',
+            'bom.label.print',
+            'bom.settings.manage',
         ] as $ability) {
             // 宿主可能已定义同名 Gate（自定义角色/权限），不覆盖宿主定义
             if (! Gate::has($ability)) {

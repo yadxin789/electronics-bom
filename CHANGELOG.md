@@ -109,6 +109,8 @@
 - **M4 搜索与工作台**：`SearchDriver` 契约 + LIKE / SQLite FTS5(trigram) 双驱动自动降级；权重（精确料号 900 / MPN 700 / 前缀 500 / 量产 / 最近查看）；Ctrl+K 命令面板；工作台 KPI + 六大类分布 + 最近工程/文档/搜索；2 万物料压测 P95 ≈ 56 ms
 - **M5 变更与版本**：ECN 严格状态机（draft→pending→approved→effective，终态不可逆）、生效即升版并生成只读快照（`ecn.snapshot_id` 回写）、快照 `items_checksum` 自身指纹与 `verifyIntegrity()`、变更中心与变更详情（影响评估/旧料处置/生效方式）、工程版本时间轴、差异对比三色 + 差异清单导出（层级/行号/位号/料号/名称），快照被篡改则拒绝对比；`POST /bom/ecn/{id}/decision` 支持登录用户或 HMAC 签名回推（`EBOM_ECN_WEBHOOK_SECRET`）
 - 测试基线：135 tests / 536 assertions 全绿
+- **M6 交付与验收**：三种标签规格（70×50/50×30/40×30）+ Code128/QR（TCPDF 内置编码器，无新依赖）+ 打印台账 `bom_label_prints`；导出中心 9 模板 × 可选列 × xlsx/csv；系统设置页（存储上限/回收站/搜索驱动/标签默认值/六项开关）落库并在 boot 覆盖 config；Gate 补物料/文档/标签/设置 7 项；`ebom:upgrade-v2`（幂等 + `--dry-run`）、`ebom:demo-check`（八步）；安全自查 `SECURITY-CHECK-v2.0.md`
+- v2.0.0 测试基线：146 tests / 588 assertions 全绿
 
 ---
 

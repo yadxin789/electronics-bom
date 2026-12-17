@@ -8,16 +8,19 @@ use ElectronicsBom\Livewire\CodingSettings;
 use ElectronicsBom\Livewire\DocumentCenter;
 use ElectronicsBom\Livewire\EcnCenter;
 use ElectronicsBom\Livewire\EcnDetail;
+use ElectronicsBom\Livewire\ExportCenter;
 use ElectronicsBom\Livewire\ExportPanel;
 use ElectronicsBom\Livewire\GlobalSearch;
 use ElectronicsBom\Livewire\HealthPanel;
 use ElectronicsBom\Livewire\ImportWizard;
+use ElectronicsBom\Livewire\LabelPrinter;
 use ElectronicsBom\Livewire\MaterialDetail;
 use ElectronicsBom\Livewire\MaterialForm;
 use ElectronicsBom\Livewire\MaterialList;
 use ElectronicsBom\Livewire\ProjectEditor;
 use ElectronicsBom\Livewire\ProjectList;
 use ElectronicsBom\Livewire\ProjectTimeline;
+use ElectronicsBom\Livewire\Settings;
 use ElectronicsBom\Livewire\WhereUsed;
 use ElectronicsBom\Livewire\Workbench;
 use ElectronicsBom\Support\FeatureGate;
@@ -41,6 +44,11 @@ Route::middleware(config('electronics-bom.route.middleware', ['web', 'auth']))
         // 分类与编码
         Route::get('/categories', CategoryManager::class)->name('categories.index');
         Route::get('/settings/coding', CodingSettings::class)->name('settings.coding');
+        Route::get('/settings', Settings::class)->name('settings.index');
+
+        // 标签打印与导出中心
+        Route::get('/labels', LabelPrinter::class)->name('labels');
+        Route::get('/exports', ExportCenter::class)->name('exports');
 
         // 全局搜索
         Route::get('/search', GlobalSearch::class)->name('search');

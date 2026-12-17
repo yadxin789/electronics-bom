@@ -985,3 +985,57 @@ button { cursor: pointer; }
 .ebom-diff-table tr.is-del td:first-child { text-decoration: line-through; }
 .ebom-diff-table tr.is-mod td { background: #fefaea; }
 .ebom-diff-table tr.is-cost td { background: #f3f8ff; }
+
+/* ===== v2.0 M6：标签打印 / 导出中心 / 设置页 ===== */
+.ebom-shell-plain { display: block; }
+.ebom-main-plain { padding: 16px; }
+
+.ebom-label-page { max-width: 1100px; margin: 0 auto; }
+.ebom-label-picker { padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.ebom-label-results { list-style: none; margin: 0; padding: 6px; border: 1px solid var(--ebom-border); border-radius: 8px; background: var(--ebom-surface-alt); }
+.ebom-label-results li { display: grid; grid-template-columns: 150px 1fr 160px auto; gap: 10px; align-items: center; padding: 6px 8px; font-size: 13px; border-bottom: 1px dashed var(--ebom-border); }
+.ebom-label-results li:last-child { border-bottom: 0; }
+
+.ebom-label-sheet { display: flex; flex-wrap: wrap; gap: 6mm; margin-top: 14px; }
+.ebom-label {
+    width: var(--label-w, 70mm); height: var(--label-h, 50mm); box-sizing: border-box;
+    padding: 3mm; background: #fff; color: #000;
+    border: 1px dashed #c9d1dc; border-radius: 2mm;
+    display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+}
+.ebom-label-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 2mm; }
+.ebom-label-part { font-family: ui-monospace, Consolas, monospace; font-weight: 700; font-size: 3.4mm; letter-spacing: .02em; }
+.ebom-label-name { font-size: 2.9mm; line-height: 1.25; margin-top: 1mm; }
+.ebom-label-code { margin: 1mm 0; }
+.ebom-label-code svg { width: 100%; height: 9mm; display: block; }
+.ebom-label-qr { flex: 0 0 auto; }
+.ebom-label-qr svg { width: 15mm; height: 15mm; display: block; }
+.ebom-label-meta { display: flex; flex-wrap: wrap; gap: 1mm 3mm; font-size: 2.4mm; color: #333; }
+.ebom-label-40x30 .ebom-label-qr svg { width: 14mm; height: 14mm; }
+.ebom-label-compact { display: flex; align-items: center; justify-content: space-between; height: 100%; gap: 2mm; }
+.ebom-label-compact .ebom-label-part { font-size: 2.8mm; }
+.ebom-label-50x30 .ebom-label-part { font-size: 3mm; }
+.ebom-label-50x30 .ebom-label-name { font-size: 2.5mm; }
+.ebom-label-50x30 .ebom-label-code svg { height: 7mm; }
+
+.ebom-export-toolbar { align-items: flex-end; }
+.ebom-export-toolbar .ebom-field { min-width: 180px; }
+.ebom-export-columns { padding: 4px 14px 16px; }
+.ebom-export-columns-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; }
+.ebom-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ebom-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+    border: 1px solid var(--ebom-border); border-radius: 999px;
+    background: var(--ebom-surface-alt); font-size: 12.5px;
+}
+.ebom-chip button { border: 0; background: transparent; cursor: pointer; color: var(--ebom-muted); font-size: 14px; line-height: 1; }
+.ebom-chip-toggle { cursor: pointer; }
+.ebom-chip-toggle input { margin: 0; }
+.ebom-chip-toggle.is-on { border-color: var(--ebom-primary); background: var(--ebom-primary-soft); color: var(--ebom-primary-dark); }
+.ebom-table-compact td, .ebom-table-compact th { padding: 6px 8px; font-size: 12.5px; white-space: nowrap; }
+
+.ebom-toggle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 10px; }
+.ebom-toggle {
+    display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+    border: 1px solid var(--ebom-border); border-radius: 8px; background: var(--ebom-surface-alt); font-size: 13px;
+}

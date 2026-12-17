@@ -54,18 +54,6 @@ class BomRowsService
             }
         }
 
-        // 父项不在本工程内的脏数据先挂回根，避免整棵子树"消失"
-        $known = $items->pluck('id')->all();
-
-        foreach ($items as $item) {
-            if ($item->parent_id && ! in_array((int) $item->parent_id, $known, true)) {
-                $item->withoutEvents(function () use ($item): void {
-                    $item->parent_id = null;
-                    $item->saveQuietly();
-                });
-            }
-        }
-
         $byParent = [];
         foreach ($items as $item) {
             $byParent[$item->parent_id ?? 0][] = $item;

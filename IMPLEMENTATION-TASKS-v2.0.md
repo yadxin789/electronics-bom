@@ -20,7 +20,7 @@
 | M3 文档中心 | T301–T315 | ✅ 主体 | 三表 + 上传/多版本/回滚 + 关联解绑 + ZIP 归档（按类型分目录+清单） + 文件中心（筛选/批量作废/回收站/预览抽屉/版本抽屉） + 物料文件页签 + BOM 行附件抽屉 + 历史附件迁移命令 + 密级 Gate；**T307 未走队列**（同步打包，200 文件量级够用） |
 | M4 搜索与工作台 | T401–T408 | ✅ | `SearchDriver` 契约 + LIKE / SQLite FTS5(trigram) 双驱动，`auto` 自动降级；权重（精确料号/MPN/前缀/量产/最近查看）+ 物料浏览记录表；Ctrl+K 命令面板；工作台 KPI/6 大类分布/最近工程/最近文档/最近搜索；`/bom` 改为工作台、工程列表移到 `/bom/projects`；压测命令 2 万物料 P95 ≈ 56 ms；**T407 未做独立 tests/Benchmark 目录**（用 `ebom:search-benchmark` 命令替代） |
 | M5 变更与版本 | T501–T510 | ✅ | `EcnService` 严格状态机（draft→pending→approved→effective，rejected/effective 终态）+ 生效即生成只读快照并回写 `ecn.snapshot_id`；快照 `items_checksum` 自身指纹 + `verifyIntegrity()`；变更中心（状态/类型/工程/逾期筛选、就地批准/驳回/生效）、变更详情（三步流程、影响评估、旧料处置、生效方式三选一、生效后禁编辑）、工程版本时间轴（快照+ECN 合并倒序、完整性徽标）；差异对比三色（新增/删除/参数/成本）+ 导出带层级/行号/位号/料号/名称，快照被篡改则拒绝对比与导出；`POST /bom/ecn/{id}/decision` 支持宿主登录用户或 HMAC 签名回推（`EBOM_ECN_WEBHOOK_SECRET`）；10 个新用例，全量 135 tests / 536 assertions 全绿 |
-| M6 交付与验收 | T601–T612 | ⬜ | 未开始 |
+| M6 交付与验收 | T601–T612 | ✅ | 三种标签规格（70×50 / 50×30 / 40×30）+ Code128/QR（TCPDF 内置编码器，无新依赖）+ 打印页与 `bom_label_prints` 台账（条码 `print_count` 同步 +1）；导出中心 9 模板（BOM 全量/成本/采购/物料/文档/ECN/条码/替代料/快照）× 可选列 × xlsx/csv；系统设置页（存储上限/回收站天数/搜索驱动/标签默认值/六项开关）落库并在 boot 覆盖配置；Gate 补 7 项（物料 3 / 文档 2 / 标签 / 设置）；`ebom:upgrade-v2`（幂等，含 `--dry-run`）与 `ebom:demo-check`（八步全通过）；安全自查 `SECURITY-CHECK-v2.0.md`；11 个新用例，全量 146 tests / 588 assertions 全绿 |
 
 > 2026-12-17 回填：M1 全部完成。宿主 `laravel12` 已执行 8 个迁移、`vendor:publish`（views/assets）、`ebom:seed-categories`（新增 159 节点），管理员 `admin@admin.com / 123456` 已就绪。
 >
@@ -29,6 +29,10 @@
 > 2026-12-17 回填（M3）：新增 `2026_12_18_000010_create_bom_documents_tables`（documents / document_versions / document_links）；`DocumentService`（上传校验 50MB+扩展名白名单、版本 A→Z→AA、回滚改指针、关联幂等、密级鉴权、回收站 purge）；`ArchivePackageService`（ZIP 按类型分目录 + 清单.txt）；`DocumentController`（下载/预览/批量归档）；`DocumentCenter` 文件中心 + `DocumentPanel` 嵌入式面板（物料详情「附件」页签、BOM 行抽屉）；命令 `ebom:migrate-documents`、`ebom:documents-purge`。新增 14 用例（`DocumentCenterTest`），全量 **115 tests / 437 assertions 全绿**；宿主 `migrate` + `publish` 完成，`/bom/documents` 200、文档下载/预览 200（application/pdf），并写入 3 份演示文档（规格书/装配图/CE 证书）挂到物料与工程上。
 >
 > 2026-12-17 回填（M4）：新增 `2026_12_18_000011_create_bom_material_views_table`、`2026_12_18_000012_create_bom_material_search_index`（SQLite FTS5 trigram，非 SQLite 自动跳过）；`Contracts\SearchDriver` + `Search\LikeSearchDriver` / `Search\FtsSearchDriver` + `SearchService`（auto 选驱动、短词回落 LIKE、权重叠加、最近查看加权）；`CommandPalette`（Ctrl/Cmd+K）、`Workbench`；路由 `/bom` 工作台 + `/bom/projects` 列表；命令 `ebom:search-rebuild`、`ebom:search-benchmark`。新增 10 用例（`SearchTest`），全量 **125 tests / 468 assertions 全绿**；宿主 2 万物料压测 P50 12–55 ms / P95 ≤ 56 ms（目标 300 ms）；`/bom`、`/bom/projects`、`/bom/search`、`/bom/documents`、`/bom/materials` 全部 200，命令面板挂载正常。
+>
+> 2026-12-17 回填（M5）：`EcnService` 状态机 + `transition()`；生效生成只读快照并回写 `snapshot_id`；`SnapshotService::itemsHash/verifyIntegrity`；`EcnCenter`/`EcnDetail`/`ProjectTimeline` + `EcnController`（decision/status，支持 HMAC 签名）；差异对比重做为三色并导出 12 列差异清单，篡改快照拒绝对比。新增 10 用例（`EcnWorkflowTest`），全量 **135 tests / 536 assertions 全绿**；宿主 `migrate` + `publish` 完成，`/bom/ecn`、`/bom/ecn/112`、`/bom/projects/2/timeline`、`/bom/compare?from=3&to=4` 全部 200，真实换料 ECN 生效并生成快照 #4。
+>
+> 2026-12-17 回填（M6）：新增 `2026_12_18_000014_create_bom_settings_and_label_prints_tables`；`BarcodeService`（TCPDF Code128/QR → 去 DOCTYPE 的内联 SVG）、`SettingService`（白名单键 + boot 覆盖 config）、`ExportCenterService`（9 模板）、`LabelPrinter`/`ExportCenter`/`Settings` 三页 + `layouts/print`；`UpgradeV2Command`、`DemoCheckCommand`。新增 11 用例（`LabelExportSettingsTest`），全量 **146 tests / 588 assertions 全绿**；宿主迁移 000014、`ebom:upgrade-v2` 与 `ebom:demo-check` 八步全通过；`/bom/settings`、`/bom/labels`、`/bom/exports` 均 200 且标签页含 SVG 条码。
 
 ---
 

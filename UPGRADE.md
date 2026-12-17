@@ -41,6 +41,29 @@ php artisan ebom:dsl:validate resources/templates/mos_n.bomtemplate
 
 升级后建议按 [DEV-CHECKLIST.md](DEV-CHECKLIST.md) 的 E2E 系列跑一遍关键闭环：导入真实 BOM → 建替代组 → 阶梯价切换 → ECN 生成 → 导出归档。
 
+### 2.1 0.4.x → 2.0.0（一条命令）
+
+```bash
+composer update electronics-bom/electronics-bom --with-dependencies
+php artisan vendor:publish --tag=ebom-views --force
+php artisan vendor:publish --tag=ebom-assets --force
+
+# 先预检（只报告，不写库）
+php artisan ebom:upgrade-v2 --dry-run
+
+# 正式升级：迁移 + 分类种子 + 行号/层级回填 + 历史附件迁移 + 搜索索引重建
+php artisan ebom:upgrade-v2
+
+# 端到端八步自检（会留一条 E2E 演示工程，可直接演示亦可删除）
+php artisan ebom:demo-check
+```
+
+`ebom:upgrade-v2` 幂等，可重复执行；`--skip-documents` / `--skip-search` 可跳过大步骤。v2.0 新增表：
+`material_categories`、`brands`、`material_barcodes`、`code_rules`、`part_number_aliases`、`search_logs`、`documents`、
+`document_versions`、`document_links`、`material_views`、`settings`、`label_prints`，以及 `bom_items` / `ecn_records` 的增量列。
+
+> 回滚：`php artisan migrate:rollback --step=N` 会删掉上述表的数据（含文档元数据，磁盘文件需自行清理），生产环境务必先备份。
+
 ---
 
 ## 3. 已发布资源的处理
