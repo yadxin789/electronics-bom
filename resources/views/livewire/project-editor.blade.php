@@ -25,6 +25,9 @@
     @if (config('electronics-bom.features.quotes'))
         @livewire('ebom-quote-panel', ['projectId' => $project->id])
     @endif
+    @if (config('electronics-bom.features.material_library'))
+        @livewire('ebom-mpn-panel', ['projectId' => $project->id])
+    @endif
     @if (config('electronics-bom.features.ecn'))
         @livewire('ebom-ecn-timeline', ['projectId' => $project->id])
     @endif

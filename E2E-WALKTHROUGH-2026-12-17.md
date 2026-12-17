@@ -51,15 +51,15 @@
 | E2E-08 | 通过 | `excel_export=false` + `config:clear` → `/bom/export` 404、菜单项消失；改回 true 后恢复 |
 | E2E-09 | 通过 | `ebom:uninstall` 删除全部 15 张表、`ebom:install` 重建（数据清空）、重复 install 幂等 |
 | E2E-10 | 通过 | 把 U1 条目挂到 PCB1 下（两级），结构树折叠/展开正确（子级缩进 16px）；PCB1 反向挂到 U1 被拒绝「父项设置会形成环」；成本上卷金额由 `tests/Unit/RollupTest.php` 覆盖，界面未逐一核对数字 |
-| E2E-11 | 部分通过 | 验证 → 发布（`status=released`）→ 自动快照（宿主收到 `BomReleased{projectId:2,snapshotId:1,version:"1.0.0"}`）→ 已发布状态下改数量被拒「已发布版本的 BOM 为只读」；**未验**：通过 ECN 变更生成新版本、差异清单导出 |
-| E2E-12 | 部分通过 | 反查 U2 得到两条引用，层级路径分别 `PCB1/U2`、`U2`，位号 `U1`、`U2,U3`；宿主 `AppServiceProvider` 监听 `BomReleased` 落日志成功；**未验**：`EcnEffective` 事件（界面无「使 ECN 生效」动作） |
-| E2E-13 | 部分通过 | SPN 可录入并绑定供应商；把 U1 用量 1→3 后 `checksum` 由 `a58f37f8…` 变 `4c561799…`、`validated` 变 0；**未验**：MPN / 制造商录入（无 UI） |
+| E2E-11 | 部分通过 | 验证 → 发布（`status=released`）→ 自动快照（宿主收到 `BomReleased{projectId:2,snapshotId:1,version:"1.0.0"}`）→ 已发布状态下改数量被拒「已发布版本的 BOM 为只读」；**P1 补齐后**：ECN「发起申请 → 批准 → 标记生效」把版本 `1.0.0` 升到 `1.0.1`；**未验**：评审环节、差异清单导出 |
+| E2E-12 | 通过 | 反查 U2 得到两条引用，层级路径分别 `PCB1/U2`、`U2`，位号 `U1`、`U2,U3`；宿主 `AppServiceProvider` 监听 `BomReleased` 与 `EcnEffective` 均落日志（`ecn_id:102, version:"1.0.1"`） |
+| E2E-13 | 通过 | SPN 可录入并绑定供应商；**P1 补齐后**新增 MPN 面板：新建制造商「英飞凌」→ 为 U2 录 `IRF3205PBF` → 询价/层级导出 MPN 列带出该值（SMT 贴片清单按设计只含位号/料号/封装/数量）；用量 1→3 后 `checksum` 由 `a58f37f8…` 变 `4c561799…`、`validated` 变 0 |
 | E2E-14 | 部分通过 | 健康检查列出缺价/缺规格书/未验证三类问题并导出 `bom-health.csv`（6036 B）；**未验**：生效区间（`effective_from/to`）与旧版本锁定（无 UI） |
 
-## 4. 遗留缺陷（建议进入 P1/P2，未在本次修复）
+## 4. 遗留缺陷（2026-12-17 晚已修第 1、2 条）
 
-1. **MPN / 制造商录入缺失**：`MaterialMpn`、`Manufacturer` 模型齐全，界面只能通过 SPN 间接触及供应商侧，E2E-13 因此无法闭环。
-2. **ECN 生效动作缺失**：没有「标记 ECN 生效 → 版本 +1」的入口，`EcnService::markEffective()` 只被单测覆盖，`EcnEffective` 事件在真实宿主里从不触发。
+1. ~~**MPN / 制造商录入缺失**~~（已修：新增 `MpnPanel` 面板，支持新建制造商、按 `(物料, MPN)` 去重保存/移除，导出带出 MPN）
+2. ~~**ECN 生效动作缺失**~~（已修：`EcnTimeline` 补「发起申请 → 批准 → 标记生效」，版本 patch +1 并派发 `EcnEffective`）
 3. **生效区间与版本锁定缺失**：`effective_from/to` 无 UI，无法验证「旧版本引用不受影响」。
 4. **阶段评审缺失**：只有 draft/released 两态，没有 review 环节，E2E-11 的「评审」无法执行。
 5. **差异清单导出缺失**：`BomCompare` 能对比，但发布版本差异没有导出入口。
@@ -67,7 +67,8 @@
 7. **ECN 自动记录噪声**：每条导入都写 `BomItem_created`，时间线仍会被刷屏（现已截断到 20 条）。
 8. **`lang/zh_CN/` 为空目录**：ServiceProvider 仍 `loadTranslationsFrom` 并发布 `ebom-translations` 标签，属空壳。
 9. **Composer 安装被安全公告阻断**：`phpspreadsheet ^5.0` 命中 advisory，宿主需 `composer config policy.advisories.block false` 才能装，INSTALL.md 需写明。
+10. **替代切换后供应商报价不随行**（新发现）：替代料 U2 的 SPN 与阶梯价记在原主料 U1 上，切换后条目指向 U2，导出 `SPN` 列为空、单价回落到通用档；需在切换时提示「请补录替代料 SPN/报价」。
 
 ## 5. 结论
 
-在 19 项界面缺陷修复后，E2E-01/02/03/04/05/08/09/10 已可完整复现；06/07/11/12/13/14 受「MPN 录入、ECN 生效、生效区间、评审、权限强制、版本差异导出」6 项功能缺口限制，只能部分通过。**发布门禁仍不建议放行**，建议把上述 6 项作为 P1 排期，其余 3 项（翻译空壳、ECN 噪声、安装策略文档）作为 P2 与本轮一起收尾。
+P1 首轮（MPN/制造商录入、ECN 生效升版）已补齐并在真实宿主验证：E2E-12、E2E-13 转为通过，E2E-11 只剩「阶段评审 + 差异清单导出」两项缺口。**发布门禁仍不建议放行**，剩余 P1 为生效区间/版本锁定、阶段评审、差异清单导出、组件层 `authorize()`；P2 为翻译空壳、ECN 噪声、安装策略文档、替代切换报价随行提示。

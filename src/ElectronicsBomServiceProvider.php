@@ -22,6 +22,7 @@ use ElectronicsBom\Livewire\HealthPanel;
 use ElectronicsBom\Livewire\ImportWizard;
 use ElectronicsBom\Livewire\ItemEditor;
 use ElectronicsBom\Livewire\ItemTable;
+use ElectronicsBom\Livewire\MpnPanel;
 use ElectronicsBom\Livewire\ProjectEditor;
 use ElectronicsBom\Livewire\ProjectList;
 use ElectronicsBom\Livewire\QuotePanel;
@@ -97,6 +98,7 @@ class ElectronicsBomServiceProvider extends ServiceProvider
 
         if ($features->enabled('quotes')) {
             Livewire::component('ebom-quote-panel', QuotePanel::class);
+        Livewire::component('ebom-mpn-panel', MpnPanel::class);
         }
 
         if ($features->enabled('ecn')) {

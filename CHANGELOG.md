@@ -49,6 +49,13 @@
 - 部分通过（受功能缺口限制）：E2E-06、07、11、12、13、14
 - 遗留缺口：MPN/制造商录入、ECN 生效动作、生效区间与版本锁定、阶段评审、版本差异导出、组件层 `authorize()`
 
+### P1 缺口补齐（2026-12-17）
+
+- **MPN 与制造商录入**：新增 `Livewire\MpnPanel`（`ebom-mpn-panel`，挂在工程详情页，随 `features.material_library` 门控）。物料下拉取自当前工程的 BOM 物料；支持下拉选择制造商或就地新建（`firstOrCreate`，新建后提示手动选中，规避 Livewire morph 回灌）、按 `(material_id, mpn)` 去重保存（重复保存即更新制造商）、移除；任何写操作都会 `markStale` 让工程回到待验证
+- **ECN 发起 → 批准 → 生效升版**：重写 `Livewire\EcnTimeline`。新增「发起变更申请」表单（类型 `EcnTimeline::TYPES` 四选一、内容必填、原因选填，服务端 trim + `Rule::in` 校验，写 `pending` + `affected_version` = 当前版本）；列表补「版本」列与操作列，`pending` 显示「批准」、`approved` 显示「标记生效」；生效走 `EcnService::markEffective()`，版本 patch +1（`1.0.0`→`1.0.1`）并派发 `EcnEffective` 事件。未批准的 ECN 点生效会被拒绝并提示
+- 走查补充：导出「询价 BOM」的 MPN 列已能带出面板录入的制造商料号（`U2 → IRF3205PBF`）
+- 测试基线：55 tests / 224 assertions 全绿（新增 `tests/Feature/MpnAndEcnFlowTest.php` 4 用例：制造商新建 + MPN 去重更新/移除/置待验证、必填校验、ECN 全链路升版 + 事件、空内容拒绝）
+
 ---
 
 ## [0.4.0] - 2026-12-16
