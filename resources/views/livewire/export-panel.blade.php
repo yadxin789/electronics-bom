@@ -1,6 +1,6 @@
 <div class="ebom-card">
     <h1>BOM 导出</h1>
-    <select wire:model="projectId">
+    <select wire:model.live="projectId">
         <option value="">选择工程</option>
         @foreach ($projects as $id => $name)
             <option value="{{ $id }}">{{ $name }}</option>

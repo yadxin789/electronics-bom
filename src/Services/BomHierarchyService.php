@@ -19,7 +19,8 @@ class BomHierarchyService
         $guard = 0;
 
         while ($cursor !== null && $guard < 1000) {
-            $segments[] = (string) $cursor->getKey();
+            // 优先用料号表达层级路径（导出/反查里可读），无料号时退回条目 ID
+            $segments[] = (string) ($cursor->material?->part_number ?? $cursor->getKey());
             $cursor = $cursor->parent;
             $guard++;
         }

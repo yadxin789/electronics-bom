@@ -40,6 +40,7 @@ abstract class TestCase extends Orchestra
         ]);
         $app['config']->set('electronics-bom.database.connection', null);
         $app['config']->set('electronics-bom.database.table_prefix', 'bom_');
+        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('e', 32)));
         $app['config']->set('filesystems.disks.ebom', [
             'driver' => 'local',
             'root' => storage_path('app/electronics-bom/specs'),

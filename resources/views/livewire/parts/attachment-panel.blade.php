@@ -7,8 +7,9 @@
         <option value="cert">认证</option>
         <option value="test_report">测试报告</option>
     </select>
-    <input type="file" wire:model="file" />
-    <button wire:click="upload">上传</button>
+    <input type="file" wire:model="file" wire:key="ebom-attachment-input" />
+    <span wire:loading wire:target="file">上传中…</span>
+    @error('file') <div class="ebom-error">{{ $message }}</div> @enderror
 
     <ul>
         @foreach ($attachments as $attachment)

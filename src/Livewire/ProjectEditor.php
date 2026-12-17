@@ -12,9 +12,11 @@ class ProjectEditor extends Component
 {
     public BomProject $project;
 
-    public function mount(int $project): void
+    public function mount(int|BomProject $project): void
     {
-        $this->project = BomProject::findOrFail($project);
+        $this->project = $project instanceof BomProject
+            ? $project
+            : BomProject::findOrFail($project);
     }
 
     public function verify(): void

@@ -18,6 +18,7 @@
     </div>
 
     @livewire('ebom-item-table', ['projectId' => $project->id])
+    <div>@livewire('ebom-item-editor')</div>
     @if (config('electronics-bom.features.alternates'))
         @livewire('ebom-alternate-panel', ['projectId' => $project->id])
     @endif

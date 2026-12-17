@@ -18,6 +18,6 @@ class WhereUsed extends Component
         return view('electronics-bom::livewire.where-used', [
             'materials' => $materials,
             'results' => $material ? app(WhereUsedService::class)->forMaterial($material) : [],
-        ]);
+        ])->layout('electronics-bom::layouts.app', ['title' => '物料反查']);
     }
 }

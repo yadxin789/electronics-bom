@@ -26,15 +26,10 @@ class BomValidationService
 
     public function validate(BomProject $project): bool
     {
-        $current = $this->checksum->compute($project);
-
-        if ($current !== $project->checksum) {
-            $this->markStale($project);
-
-            return false;
-        }
-
+        // 人工验证即确认“当前内容可用”：同步校验和并置为已验证。
+        // 内容是否漂移由 assertCanPublish() 比对 checksum 判断。
         $project->withoutEvents(function () use ($project): void {
+            $project->checksum = $this->checksum->compute($project);
             $project->validated = true;
             $project->save();
         });

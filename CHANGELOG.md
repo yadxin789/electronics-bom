@@ -27,6 +27,28 @@
 - 2026-12-17：Git 仓库初始化并推送 GitHub `yadxin789/electronics-bom`（`main`，152 个文件）；`.gitignore` 排除 `vendor/`、本地验证宿主 `laravel12/`、`.composer-home/`、`.tmp/`、SQLite 库与 `.env`，`.gitattributes` 统一 LF 行尾
 - Packagist/私有仓库发布、`v0.4.0` tag、第三方按 INSTALL 安装与角色签收待完成
 
+### 界面缺陷修复（2026-12-17，E2E 宿主走查）
+
+走查报告见 `E2E-WALKTHROUGH-2026-12-17.md`。以下 19 项在真实 Laravel 12 宿主中暴露并已修复：
+
+- **布局与前端**：`layouts/app.blade.php` 缺 `@livewireStyles/@livewireScripts`（整站按钮失效）；5 个页面 `render()` 未指定布局导致 `MissingLayoutException`
+- **路由绑定**：`ProjectEditor::mount(int $project)` 与 `{project}` 隐式模型绑定冲突（新建工程后 500）
+- **Livewire 3 交互**：门控型 `wire:model` 改 `.live`（否则导入/导出按钮永久禁用）；附件上传改为「选中文件即入库」，规避 `$wire.upload` 的 morph 竞态
+- **位号与导入**：`DesignatorService` 支持 `C1-C24` / `R1~R10` 区间展开；新增 Excel/CSV 导入（`rowsFromFile`）+ 中英文表头别名；重复导入按「同项目 + 同位号」更新而非重复插入；询价 Excel 的「单价」列可回填为通用阶梯价；移除 `mpn`→`part_number` 错误别名（导出含 MPN 列时料号被清空）
+- **替代料**：面板拆「主物料/替代物料」，`updateOrCreate` 去重，新增「切换」动作（自动写 `alternate_switch` ECN）
+- **阶梯报价**：新增供应商新建、SPN 绑定、报价归属、目标数量切换与供应商比价表
+- **条目编辑**：详情页挂载 `ebom-item-editor`（原按钮无反应），支持数量、位号、父项（多级 BOM，成环拒绝）与 DSL 参数；已发布工程拒绝编辑
+- **验证与发布**：`BomValidationService::validate()` 语义修正（人工验证即写入 checksum 并置 validated，不再需要点两次）
+- **其他**：ECN 时间线截断最近 20 条；`pathFor()` 改用料号表达层级路径（`PCB1/U2`）；结构树按父子递归展开并支持折叠
+
+测试基线：51 tests / 190 assertions 全绿（新增 `tests/Feature/WalkthroughRegressionTest.php` 覆盖导入幂等+回价、替代切换 ECN、已发布只读）。
+
+### E2E 走查结果（2026-12-17）
+
+- 通过：E2E-01、02、03、04、05、08、09、10
+- 部分通过（受功能缺口限制）：E2E-06、07、11、12、13、14
+- 遗留缺口：MPN/制造商录入、ECN 生效动作、生效区间与版本锁定、阶段评审、版本差异导出、组件层 `authorize()`
+
 ---
 
 ## [0.4.0] - 2026-12-16

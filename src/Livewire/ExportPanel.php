@@ -57,6 +57,6 @@ class ExportPanel extends Component
     {
         return view('electronics-bom::livewire.export-panel', [
             'projects' => BomProject::pluck('name', 'id'),
-        ]);
+        ])->layout('electronics-bom::layouts.app', ['title' => 'BOM 导出']);
     }
 }

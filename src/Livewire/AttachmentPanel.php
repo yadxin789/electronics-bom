@@ -25,8 +25,22 @@ class AttachmentPanel extends Component
         $this->attachableId = $attachableId;
     }
 
+    /**
+     * 选中文件即上传，避免二次点击时 file input 已被 morph 丢失引用。
+     */
+    public function updatedFile(): void
+    {
+        if ($this->file) {
+            $this->upload();
+        }
+    }
+
     public function upload(): void
     {
+        if (! $this->file) {
+            return;
+        }
+
         $this->validate(['file' => 'file|max:20480']);
 
         $path = $this->file->store(

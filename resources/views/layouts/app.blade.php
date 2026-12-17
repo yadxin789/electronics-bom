@@ -4,6 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', '电子产品 BOM 管理')</title>
+    @if (file_exists(public_path('vendor/electronics-bom/css/ebom.css')))
+        <link rel="stylesheet" href="{{ asset('vendor/electronics-bom/css/ebom.css') }}">
+    @endif
+    @livewireStyles
     @stack('styles')
 </head>
 <body class="ebom-app">
@@ -23,6 +27,7 @@
         @yield('content')
         {{ $slot ?? '' }}
     </main>
+    @livewireScripts
     @stack('scripts')
 </body>
 </html>

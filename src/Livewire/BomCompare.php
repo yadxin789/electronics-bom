@@ -31,6 +31,6 @@ class BomCompare extends Component
         return view('electronics-bom::livewire.compare-panel', [
             'snapshots' => $snapshots,
             'diff' => $this->diff(),
-        ]);
+        ])->layout('electronics-bom::layouts.app', ['title' => '版本对比']);
     }
 }

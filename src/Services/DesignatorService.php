@@ -13,6 +13,11 @@ class DesignatorService
     public const FORMAT = '/^[A-Za-z]+\d+$/';
 
     /**
+     * 位号区间（如 C1-C24、R1~R10）展开，兼容 EDA/商城导出的区间写法。
+     */
+    public const RANGE = '/^([A-Za-z]+)(\d+)\s*[-~]\s*([A-Za-z]*)(\d+)$/';
+
+    /**
      * @param array<int, mixed>|string|null $designators
      *
      * @return array<int, string>
@@ -30,14 +35,48 @@ class DesignatorService
         $normalized = [];
 
         foreach ($values as $value) {
-            $designator = strtoupper(trim((string) $value));
-
-            if ($designator !== '' && ! in_array($designator, $normalized, true)) {
-                $normalized[] = $designator;
+            foreach ($this->expand((string) $value) as $designator) {
+                if ($designator !== '' && ! in_array($designator, $normalized, true)) {
+                    $normalized[] = $designator;
+                }
             }
         }
 
         return $normalized;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function expand(string $value): array
+    {
+        $value = strtoupper(trim($value));
+
+        if ($value === '') {
+            return [];
+        }
+
+        if (preg_match(self::RANGE, $value, $matches) !== 1) {
+            return [$value];
+        }
+
+        $prefix = $matches[1];
+        $start = (int) $matches[2];
+        $endPrefix = $matches[3] !== '' ? $matches[3] : $prefix;
+        $end = (int) $matches[4];
+
+        if ($endPrefix !== $prefix || $end < $start || $end - $start > 999) {
+            return [$value];
+        }
+
+        $pad = strlen($matches[2]);
+        $expanded = [];
+
+        for ($index = $start; $index <= $end; $index++) {
+            $expanded[] = $prefix.str_pad((string) $index, $pad, '0', STR_PAD_LEFT);
+        }
+
+        return $expanded;
     }
 
     /**

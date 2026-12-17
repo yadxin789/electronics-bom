@@ -24,7 +24,7 @@ class EcnTimeline extends Component
     public function render()
     {
         return view('electronics-bom::livewire.parts.ecn-timeline', [
-            'ecns' => EcnRecord::where('project_id', $this->projectId)->latest()->get(),
+            'ecns' => EcnRecord::where('project_id', $this->projectId)->latest()->limit(20)->get(),
         ]);
     }
 }

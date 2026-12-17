@@ -38,6 +38,6 @@ class HealthPanel extends Component
         return view('electronics-bom::livewire.health-panel', [
             'projects' => BomProject::pluck('name', 'id'),
             'issues' => $this->check(),
-        ]);
+        ])->layout('electronics-bom::layouts.app', ['title' => 'BOM 健康检查']);
     }
 }
