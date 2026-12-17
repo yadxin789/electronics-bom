@@ -168,7 +168,7 @@
 | H06 | 导出文件干净环境验证 | 手工验证记录 | Excel/PDF/zip 在未装 Office 机器可打开 | H03 | ☑ 2026-12-16（宿主生成 xlsx/pdf/zip：PhpSpreadsheet 读回中文表头、`%PDF-1.7`/`%%EOF`、ZipArchive 含 `bom.json`） |
 | H07 | 第三方按 INSTALL 安装 | 验证记录 | 外部人员可独立完成 | H05 | ⏸ 阻塞：依赖发布渠道与第三方人员 |
 | H08 | CHANGELOG 定稿 | `CHANGELOG.md` | 0.4.0 → Unreleased 状态更新 | H03 | ☑ 2026-12-16（Unreleased 改为已实现并登记实测验证结果与剩余发布阻塞） |
-| H09 | 版本 tag 准备 | `git tag v0.4.0` | 与 composer 版本一致（需仓库初始化） | H08 | ⏸ 阻塞：当前目录非 git 仓库 |
+| H09 | 版本 tag 准备 | `git tag v0.4.0` | 与 composer 版本一致（需仓库初始化） | H08 | ⏸ 阻塞：仓库已初始化并推送 `https://github.com/yadxin789/electronics-bom`（2026-12-17，main 分支 152 文件），待打 `v0.4.0` tag |
 | H10 | Packagist/私有仓库配置 | 仓库设置 | 可拉取；README 链接正确 | H09 | ⏸ 阻塞：依赖 H09 |
 | H11 | 签收表填写 | `DEV-CHECKLIST.md` 附录 A | 各角色签字与证据附件 | H03–H07 | ⏸ 阻塞：待 H03–H07 全部验证证据 |
 | H12 | 发布 | — | 对外可用 | H01–H11 | ⏸ 阻塞：待 H01–H11 全部完成 |

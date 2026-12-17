@@ -24,6 +24,7 @@
 - 三类导出文件在宿主真实生成并读回验证：xlsx 可由 PhpSpreadsheet 打开（中文表头正常）、PDF 结构完整（`%PDF-1.7` / `%%EOF`）、zip 可由 ZipArchive 打开且含 `bom.json`
 - 50 并发实测：250 请求错误率 0%、无崩溃、队列无积压；P95=5650.7ms 未达 <1000ms（`artisan serve` 单进程限制，待 PHP-FPM/Nginx 复测，详见 DEV-CHECKLIST 附录 B）
 - 旧产品名 PowerBOM 已从文档与代码提示中全部清除（含需求文档重命名）
+- 2026-12-17：Git 仓库初始化并推送 GitHub `yadxin789/electronics-bom`（`main`，152 个文件）；`.gitignore` 排除 `vendor/`、本地验证宿主 `laravel12/`、`.composer-home/`、`.tmp/`、SQLite 库与 `.env`，`.gitattributes` 统一 LF 行尾
 - Packagist/私有仓库发布、`v0.4.0` tag、第三方按 INSTALL 安装与角色签收待完成
 
 ---
