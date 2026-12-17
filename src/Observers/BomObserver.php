@@ -69,9 +69,25 @@ class BomObserver
         }
     }
 
+    /** @var array<string, array{project_id: int, change_type: string, content: string, count: int}> */
+    protected static array $buffer = [];
+
+    protected static bool $flushRegistered = false;
+
     protected function record(object $model, string $action): void
     {
         if (config('electronics-bom.features.ecn') === false) {
+            return;
+        }
+
+        $mode = (string) config('electronics-bom.ecn_auto_log', 'summary');
+
+        if ($mode === 'off') {
+            return;
+        }
+
+        // 只写「验证状态 / 校验和 / 生效区间」这类台账字段时不记 ECN，避免 markStale 刷屏
+        if ($model instanceof BomProject && $action === 'updated' && ! $model->wasChanged(['status', 'version'])) {
             return;
         }
 
@@ -81,12 +97,67 @@ class BomObserver
             return;
         }
 
+        $changeType = class_basename($model).'_'.$action;
+        $content = sprintf('%s %s', class_basename($model), $action);
+
+        if ($mode === 'full') {
+            $this->write($projectId, $changeType, $content);
+
+            return;
+        }
+
+        $this->buffer($projectId, $changeType, $content);
+    }
+
+    protected function buffer(int $projectId, string $changeType, string $content): void
+    {
+        $key = $projectId.'|'.$changeType;
+
+        if (isset(self::$buffer[$key])) {
+            self::$buffer[$key]['count']++;
+
+            return;
+        }
+
+        self::$buffer[$key] = [
+            'project_id' => $projectId,
+            'change_type' => $changeType,
+            'content' => $content,
+            'count' => 1,
+        ];
+
+        if (! self::$flushRegistered) {
+            self::$flushRegistered = true;
+            app()->terminating(fn () => self::flush());
+        }
+    }
+
+    /**
+     * 把合并后的自动记录写库（请求结束时调用，也可在测试中手动调用）。
+     */
+    public static function flush(): void
+    {
+        $buffer = self::$buffer;
+        self::$buffer = [];
+        self::$flushRegistered = false;
+
+        foreach ($buffer as $entry) {
+            if ($entry['count'] > 1) {
+                $entry['content'] .= sprintf('（本页合并 %d 次）', $entry['count']);
+            }
+
+            (new self())->write($entry['project_id'], $entry['change_type'], $entry['content']);
+        }
+    }
+
+    protected function write(int $projectId, string $changeType, string $content): void
+    {
         $project = BomProject::find($projectId);
 
         EcnRecord::create([
             'project_id' => $projectId,
-            'change_type' => class_basename($model).'_'.$action,
-            'content' => sprintf('%s %s', class_basename($model), $action),
+            'change_type' => $changeType,
+            'content' => $content,
             'reason' => '系统自动记录',
             'actor_id' => Auth::id(),
             'status' => EcnRecord::EFFECTIVE,

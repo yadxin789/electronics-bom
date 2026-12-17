@@ -7,7 +7,7 @@
         <legend>发起变更申请</legend>
         <select wire:model.live="changeType">
             @foreach (\ElectronicsBom\Livewire\EcnTimeline::TYPES as $value => $label)
-                <option value="{{ $value }}">{{ $label }}</option>
+                <option value="{{ $value }}">{{ __('electronics-bom::bom.ecn_type.'.$value) }}</option>
             @endforeach
         </select>
         <input wire:model.live="content" placeholder="变更内容（必填）" />
@@ -29,9 +29,9 @@
         @forelse ($ecns as $ecn)
             <tr>
                 <td>{{ $ecn->created_at?->format('Y-m-d H:i') }}</td>
-                <td>{{ \ElectronicsBom\Livewire\EcnTimeline::TYPES[$ecn->change_type] ?? $ecn->change_type }}</td>
+                <td>{{ trans()->has($typeKey = 'electronics-bom::bom.ecn_type.'.$ecn->change_type) ? __($typeKey) : $ecn->change_type }}</td>
                 <td>{{ $ecn->content }}</td>
-                <td>{{ ['draft' => '草稿', 'pending' => '待批准', 'approved' => '已批准', 'rejected' => '已驳回', 'effective' => '已生效'][$ecn->status] ?? $ecn->status }}</td>
+                <td>{{ trans()->has($statusKey = 'electronics-bom::bom.ecn_status.'.$ecn->status) ? __($statusKey) : $ecn->status }}</td>
                 <td>{{ $ecn->effective_mode === 'date' ? ($ecn->effective_date?->format('Y-m-d') ?? '待定') : '立即' }}</td>
                 <td>{{ $ecn->affected_version }}</td>
                 <td>

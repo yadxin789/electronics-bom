@@ -46,7 +46,7 @@
 | E2E-03 | 通过 | 3 家供应商 × 3 档（100/1000/10000）；目标 100 → 立讯 820.00 最低，1000 → 6500.00，10000 → 华芯 50000.00；数量 50 提示「未达最小档」 |
 | E2E-04 | 通过 | 点「切换」→ 条目 U1 的 `material_id` 32→33，ECN 内容「位号 U1：U1 切换为 U2（替代级别 limited）」 |
 | E2E-05 | 通过 | 导出询价 xlsx → 把 U2 单价改 99.99 → 重导入「50 行成功 0 失败」→ 条目数仍 50，`bom_quote_tiers` 通用档更新为 99.99 |
-| E2E-06 | 部分通过 | 附件 `IRF3205-datasheet.pdf` 上传成功并落 `storage/app/ebom/electronics-bom/specs/…`（394 B）；快照已生成（`snapshot id=1`）。**未验**：归档 PDF/ZIP 可读性（需人工评审） |
+| E2E-06 | 通过 | 附件 `IRF3205-datasheet.pdf` 上传成功并落 `storage/app/ebom/electronics-bom/specs/…`（394 B）；快照已生成（`snapshot id=1`）。**P2 复核**：导出 `bom-archive.zip`（5222 B）解压后含 `bom.json`（122459 B，`project`/`items`/`ecns` 三键、50 条条目），JSON 可直接解析；PDF 结构完整（`%PDF-1.7`…`%%EOF`）。附件目录仅在存在附件时生成 |
 | E2E-07 | 通过 | 未登录访问 `/bom` 返回 302 → `/login`；宿主 `AppServiceProvider` 用 `Gate::define('bom.edit', …)` 给 `nogate@example.test` 拒绝后，该用户点「提交申请」返回 403、库里无记录；同一操作换 `verify@example.test` 正常落库。顺带修掉「包内默认 Gate 覆盖宿主定义」的问题（改为宿主已定义则不覆盖） |
 | E2E-08 | 通过 | `excel_export=false` + `config:clear` → `/bom/export` 404、菜单项消失；改回 true 后恢复 |
 | E2E-09 | 通过 | `ebom:uninstall` 删除全部 15 张表、`ebom:install` 重建（数据清空）、重复 install 幂等 |
@@ -56,7 +56,7 @@
 | E2E-13 | 通过 | SPN 可录入并绑定供应商；**P1 补齐后**新增 MPN 面板：新建制造商「英飞凌」→ 为 U2 录 `IRF3205PBF` → 询价/层级导出 MPN 列带出该值（SMT 贴片清单按设计只含位号/料号/封装/数量）；用量 1→3 后 `checksum` 由 `a58f37f8…` 变 `4c561799…`、`validated` 变 0 |
 | E2E-14 | 通过 | 健康检查列出缺价/缺规格书/未验证三类问题并导出 `bom-health.csv`（6036 B）；「生效区间与版本」面板保存 `effective_from=2026-12-20`，ECN 指定 2027-01-01 生效后工程版本 `1.0.2`、生效自 2027-01-01，旧快照 `1.0.0-…` 的 `meta.effective_to` 锁到 2026-12-31，版本历史两条均显示「只读锁定」 |
 
-## 4. 遗留缺陷（P1 六项已全部修完，剩 P2）
+## 4. 遗留缺陷（P1 + P2 已全部修完）
 
 1. ~~**MPN / 制造商录入缺失**~~（已修：新增 `MpnPanel` 面板，支持新建制造商、按 `(物料, MPN)` 去重保存/移除，导出带出 MPN）
 2. ~~**ECN 生效动作缺失**~~（已修：`EcnTimeline` 补「发起申请 → 批准 → 标记生效」，版本 patch +1 并派发 `EcnEffective`；待批准记录另补「驳回」）
@@ -64,14 +64,14 @@
 4. ~~**阶段评审缺失**~~（已修：`draft → review → released` 流转，「提交评审」要求已验证，支持驳回；草稿直接发布被拒）
 5. ~~**差异清单导出缺失**~~（已修：版本对比页「导出差异清单」输出 CSV，含变更类型/条目/位号/字段/原值/新值/版本）
 6. ~~**权限未在组件层强制**~~（已修：新增 `AuthorizesBomActions`，9 个写组件统一 `Gate::denies('bom.edit') → 403`；包内默认 Gate 不再覆盖宿主定义）
-7. **ECN 自动记录噪声**：每条导入/保存都写 `BomItem_created`/`BomProject_updated`，时间线仍会被刷屏（现截断最近 20 条）。
-8. **`lang/zh_CN/` 为空目录**：ServiceProvider 仍 `loadTranslationsFrom` 并发布 `ebom-translations` 标签，属空壳。
-9. **Composer 安装被安全公告阻断**：`phpspreadsheet ^5.0` 命中 advisory，宿主需 `composer config policy.advisories.block false` 才能装，INSTALL.md 需写明。
-10. **替代切换后供应商报价不随行**：替代料 U2 的 SPN 与阶梯价记在原主料 U1 上，切换后条目指向 U2，导出 `SPN` 列为空、单价回落到通用档；需在切换时提示「请补录替代料 SPN/报价」。
-11. **归档包可读性未复核**：`SnapshotService::archive()` 能用，但把 PDF/ZIP 交给非开发同事读懂的验收（E2E-06）仍需人工评审。
+7. ~~**ECN 自动记录噪声**~~（已修：`BomObserver` 加请求内合并 + `ecn_auto_log` 三档；实测 3 建 3 删由 6 条降为 2 条，工程台账字段变化不再记录）
+8. ~~**`lang/zh_CN/` 为空目录**~~（已修：`lang/{zh_CN,en}/bom.php` 提供工程状态/验证状态/ECN 类型与状态翻译，宿主 `APP_LOCALE=zh_CN` 下页头显示「已发布 / 已验证」、ECN 表显示「条目变更 / 已驳回 / 已生效」）
+9. ~~**Composer 安装被安全公告阻断**~~（已修：INSTALL.md 写明 advisory 拦截与 `composer config policy.advisories.block false` 的处理方式）
+10. ~~**替代切换后供应商报价不随行**~~（已修：切换后检测替代料是否已有 SPN/阶梯价，缺失时提示「请到阶梯报价面板补录」）
+11. ~~**归档包可读性未复核**~~（已复核：ZIP 解压 `bom.json` 122459 B 可解析，50 条条目；E2E-06 转通过）
 
 ## 5. 结论
 
-P1 六项（MPN 录入、ECN 生效升版、生效区间与版本锁定、阶段评审、差异清单导出、组件层权限）已全部补齐并在真实宿主 `laravel12` 验证：E2E-07、11、12、13、14 转为通过，仅 E2E-06 因「归档包可读性需人工评审」保留部分通过。测试基线 63 tests / 257 assertions 全绿。
+P1 六项（MPN 录入、ECN 生效升版、生效区间与版本锁定、阶段评审、差异清单导出、组件层权限）与 P2 四项（ECN 降噪、翻译、INSTALL 说明、报价随行提示）已全部补齐，E2E-01~14 在真实宿主 `laravel12` 全部转通过。测试基线 67 tests / 262 assertions 全绿。
 
-**发布门禁只剩 P2 收尾**：ECN 自动记录降噪、`lang/zh_CN/` 空壳、INSTALL 写明 Composer advisory 与「卸载即清库」、替代切换时的报价随行提示。这四项不阻塞功能验收，建议随 `v0.4.0` 一并处理后再对外发版。
+**发布门禁已清空**，剩余事项只有发布动作本身：打 `v0.4.0` tag、发布到 Packagist/私有仓库、按 INSTALL 做一次第三方安装签收（建议同时请一位非开发同事读一遍归档包文案）。

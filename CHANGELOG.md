@@ -67,6 +67,16 @@
 - **测试基建**：`tests/TestCase.php` 每次用例前重发布 `ebom-views` 并清视图缓存（此前测试跑的是过期视图副本）；新增 `tests/Support/TestUser.php` 与 `actingAsBomUser()`；新增 `tests/Feature/VersionReviewAuthorizationTest.php` 8 用例
 - 测试基线：63 tests / 257 assertions 全绿
 
+### P2 收尾（2026-12-17，第三轮）
+
+- **ECN 自动留痕降噪**：`Observers\BomObserver` 加缓冲合并（`flush()` + `app()->terminating()` 落库），新增配置 `ecn_auto_log`（env `EBOM_ECN_AUTO_LOG`）：`summary`（默认）同请求同类记录合并为一条并标注「（本页合并 N 次）」、`full` 逐条记录、`off` 只留人工 ECN。工程台账字段（验证状态 / 校验和 / 生效区间）变化不再产生噪声记录。实测一次请求内 3 建 3 删由 6 条降为 2 条
+- **界面文案全部走翻译**：`lang/{zh_CN,en}/bom.php`（键 `electronics-bom::bom.*`）覆盖工程状态、验证状态、ECN 类型与 ECN 状态；Blade 里用 `trans()->has()` 兜底，自动记录类型（如 `BomItem_updated`）原样显示。宿主切 `APP_LOCALE=zh_CN` 后页头显示「已发布 / 已验证」、ECN 表显示「条目变更 / 已生效」
+- **替代切换后提示补录**：`AlternatePanel::switchTo()` 检查替代料是否已有 SPN 或阶梯价，缺失时提示「替代料尚未维护 SPN/阶梯价，请到阶梯报价面板补录」
+- **INSTALL.md 补三处**：Composer 2.7+ advisory 拦截与放开方式、组件层 `authorize()` 与宿主 Gate 覆盖关系、`ecn_auto_log` 三档说明；卸载段落明确「回滚迁移删除全部包表数据，不可逆」
+- 新增 `tests/Feature/EcnAutoLogTest.php` 4 用例（合并计数 / 台账字段不记 / off / full）
+- 测试基线：67 tests / 262 assertions 全绿
+- 归档包复核：工程 2 导出 `bom-archive.zip`（5222 B）解压后含 `bom.json`（122459 B，键 `project` / `items` / `ecns`，50 条条目），可被 JSON 解析器直接读取
+
 ---
 
 ## [0.4.0] - 2026-12-16

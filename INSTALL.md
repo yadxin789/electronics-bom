@@ -24,6 +24,10 @@
 composer require electronics-bom/electronics-bom:^0.4
 ```
 
+> **安全公告拦截**：本包依赖 `phpspreadsheet ^5.0`，Composer 2.7+ 默认会因 advisory 阻断安装。宿主若确认可接受该公告，执行
+> `composer config policy.advisories.block false` 后重试；不放开策略时 `require` 会报 `Found X security vulnerability advisories`。
+> 正式发版前应随 PhpSpreadsheet 升级到无公告版本并把该开关恢复为默认。
+
 Laravel 会自动发现包的 ServiceProvider。若宿主关闭了包自动发现，请按包内提示在 `config/app.php` 中手工注册 ServiceProvider，然后继续。
 
 执行安装命令：
@@ -144,7 +148,16 @@ php artisan queue:work
 1. 在宿主系统中创建角色并分配权限，例如 `bom.view` / `bom.create` / `bom.edit` / `bom.delete` / `bom.snapshot` / `bom.export`。
 2. 包只定义 Gate / Policy，权限的授予与回收完全在宿主完成。
 3. 未授权用户访问 BOM 路由时，由宿主的 `auth` 中间件接管（跳转宿主登录页或返回 403）。
-4. 本包数据没有租户维度；组织/部门级隔离由宿主系统的权限与数据范围决定。
+4. **组件层已强制校验**：`ProjectEditor`、`ItemEditor`、`AlternatePanel`、`QuotePanel`、`MpnPanel`、`AttachmentPanel`、`ImportWizard`、`VersionPanel`、`EcnTimeline` 的写操作前统一 `Gate::denies('bom.edit')` → 403（`snapshot` 走 `bom.snapshot`）。宿主只需在自己的 ServiceProvider 里 `Gate::define('bom.edit', ...)` 就能按角色拒绝，包内默认定义**不会覆盖**宿主已定义的 Gate。
+5. 本包数据没有租户维度；组织/部门级隔离由宿主系统的权限与数据范围决定。
+
+**ECN 自动留痕粒度**（`config/electronics-bom.php` 的 `ecn_auto_log`）：
+
+| 取值 | 行为 | 适用 |
+|---|---|---|
+| `summary`（默认） | 同一请求内同类自动记录合并为一条（内容标注「本页合并 N 次」）；仅验证状态/校验和/生效区间变化不记录 | 日常使用，避免导入 50 条刷屏 |
+| `full` | 每次模型变更各写一条 | 审厂要求最细留痕 |
+| `off` | 只保留人工发起的 ECN | 静默试用 |
 
 **数据同步与事件契约**（详见 `ElectronicsBOM-REQUIREMENTS.md` 第五章）：
 
@@ -177,7 +190,7 @@ php artisan ebom:uninstall
 composer remove electronics-bom/electronics-bom
 ```
 
-> **注意**：`ebom:uninstall` 默认回滚包内迁移，会删除包表数据。执行前请备份数据库；如需保留 BOM 数据，请先导出归档包或按包内说明处理，再执行卸载。
+> **注意**：`ebom:uninstall` 默认回滚包内迁移，会**删除全部包表数据**（BOM 工程、条目、物料、供应商、MPN、报价、ECN、快照元数据、附件记录），属于不可逆操作。执行前请备份数据库；如需保留，请先导出归档 ZIP 或询价 Excel，再执行卸载。
 > 规格书 PDF 等文件默认保留，需手工清理时请确认没有快照引用。
 
 卸载后应确认：

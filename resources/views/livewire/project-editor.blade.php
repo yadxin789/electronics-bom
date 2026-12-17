@@ -1,6 +1,6 @@
 <div class="ebom-card">
     <h1>{{ $project->name }} <small>{{ $project->version }}</small></h1>
-    <p>状态：{{ ['draft' => '草稿', 'review' => '评审中', 'released' => '已发布', 'archived' => '已归档'][$project->status] ?? $project->status }}｜验证：{{ $project->validated ? '已验证' : '未验证' }}｜版本：{{ $project->version }}{{ $project->effective_from ? '｜生效自 '.$project->effective_from : '' }}{{ $project->effective_to ? ' 至 '.$project->effective_to : '' }}</p>
+    <p>状态：{{ __('electronics-bom::bom.status.'.$project->status) }}｜验证：{{ __($project->validated ? 'electronics-bom::bom.validation.validated' : 'electronics-bom::bom.validation.unvalidated') }}｜版本：{{ $project->version }}{{ $project->effective_from ? '｜生效自 '.$project->effective_from : '' }}{{ $project->effective_to ? ' 至 '.$project->effective_to : '' }}</p>
 
     <div class="ebom-toolbar">
         <button wire:click="verify">验证 BOM</button>

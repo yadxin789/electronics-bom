@@ -97,7 +97,13 @@ class AlternatePanel extends Component
             '替代料切换'
         );
 
-        session()->flash('ebom.message', "已切换 {$from} → {$to}，ECN 已生成");
+        $hasQuote = \ElectronicsBom\Models\SupplierPart::where('material_id', $alternate->material_id)->exists()
+            || \ElectronicsBom\Models\QuoteTier::where('material_id', $alternate->material_id)->exists();
+
+        session()->flash(
+            'ebom.message',
+            "已切换 {$from} → {$to}，ECN 已生成".($hasQuote ? '' : '；替代料尚未维护 SPN/阶梯价，请在「阶梯报价」面板补录')
+        );
     }
 
     public function remove(int $itemId): void
