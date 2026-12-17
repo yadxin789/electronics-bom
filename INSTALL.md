@@ -48,9 +48,21 @@ composer install --no-dev --prefer-dist
 
 GitHub 的细粒度 token 只需该仓库 `Contents: Read` 权限。凭据也可写在部署机 `~/.composer/auth.json`，注意文件权限 600 且不要入库。
 
-> **安全公告拦截**：本包依赖 `phpspreadsheet ^5.0`，Composer 2.7+ 默认会因 advisory 阻断安装。宿主若确认可接受该公告，执行
-> `composer config policy.advisories.block false` 后重试；不放开策略时 `require` 会报 `Found X security vulnerability advisories`。
-> 正式对外交付前应随 PhpSpreadsheet 升级到无公告版本并把该开关恢复为默认。
+> **安全公告拦截（必读，否则装不上）**：Composer 2.7+ 默认按 advisory 阻断安装，本包的依赖树命中的公告目前**没有可用补丁版本**：
+>
+> | 包 | 命中情况 | 说明 |
+> |---|---|---|
+> | `livewire/livewire ^3.0` | 3.0.0 ~ 3.7.1 全部命中 4 条（`PKSA-g5js-3ypd-k2kr`、`PKSA-9tny-xycd-bd72`、`PKSA-bgw4-5zmg-2njg`、`PKSA-zng9-t7vy-y8kf`） | 修复只在 4.0（beta），本包尚未适配 |
+> | `phpspreadsheet ^5.0` | 命中 advisory | 需随上游升级 |
+>
+> 实测（2026-12-17，Composer 2.11.3）：不放开策略时 `composer require` 会报 `Your requirements could not be resolved ... affected by security advisories`。宿主确认可接受后：
+>
+> ```bash
+> composer config policy.advisories.block false
+> composer require electronics-bom/electronics-bom:^0.4
+> ```
+>
+> 若只想放过本包相关公告、其他依赖仍拦截，用 `composer config policy.advisories.ignore-id <公告 ID>` 逐条添加。**注意这是知情接受风险**：Livewire 3 的公告涉及组件请求校验，若本包部署在公网且面向不受信用户，应先评估。本包适配 Livewire 4 前，该开关需保持关闭。
 
 **本地开发时的替代写法**（不联网、改包即时生效）：
 

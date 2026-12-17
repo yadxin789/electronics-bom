@@ -76,6 +76,8 @@
 - 新增 `tests/Feature/EcnAutoLogTest.php` 4 用例（合并计数 / 台账字段不记 / off / full）
 - 测试基线：67 tests / 262 assertions 全绿
 - 归档包复核：工程 2 导出 `bom-archive.zip`（5222 B）解压后含 `bom.json`（122459 B，键 `project` / `items` / `ecns`，50 条条目），可被 JSON 解析器直接读取
+- **发布方式定稿**：打 `v0.4.0` tag 并推送；安装改为私有 Git 仓库（VCS）方式，INSTALL 写明 append 仓库、`^0.4` 与 `dev-main` 差异、CI 的 `COMPOSER_AUTH` 只读 token 写法
+- **实测 advisory 阻断范围扩大**：除 `phpspreadsheet` 外，`livewire ^3.0`（3.0.0~3.7.1）全部版本命中 4 条公告，默认策略下任何宿主都无法安装，INSTALL 已按实测改写并给出 `ignore-id` 与 `block false` 两种放行方式。真实 VCS dry-run 已能解析到 `electronics-bom/electronics-bom v0.4.0`
 
 ---
 
