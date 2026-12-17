@@ -216,7 +216,17 @@ class BomImportService
 
     protected function detectDelimiter(string $path): string
     {
-        $firstLine = (string) fgets(fopen($path, 'rb'));
+        $handle = fopen($path, 'rb');
+
+        if ($handle === false) {
+            return ',';
+        }
+
+        try {
+            $firstLine = (string) fgets($handle);
+        } finally {
+            fclose($handle);
+        }
 
         $candidates = [',' => substr_count($firstLine, ','), ';' => substr_count($firstLine, ';'), "\t" => substr_count($firstLine, "\t")];
         arsort($candidates);
