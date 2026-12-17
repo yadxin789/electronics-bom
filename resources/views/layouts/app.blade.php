@@ -29,6 +29,9 @@
             <a class="ebom-menu-item {{ request()->routeIs('ebom.where-used') ? 'is-active' : '' }}" href="{{ route('ebom.where-used') }}">反查</a>
             <a class="ebom-menu-item {{ request()->routeIs('ebom.health') ? 'is-active' : '' }}" href="{{ route('ebom.health') }}">健康检查</a>
 
+            <div class="ebom-menu-group">文档</div>
+            <a class="ebom-menu-item {{ request()->routeIs('ebom.documents.*') ? 'is-active' : '' }}" href="{{ route('ebom.documents.index') }}">文件中心</a>
+
             <div class="ebom-menu-group">数据与设置</div>
             <a class="ebom-menu-item {{ request()->routeIs('ebom.settings.coding') ? 'is-active' : '' }}" href="{{ route('ebom.settings.coding') }}">编码规则</a>
             @if (config('electronics-bom.features.material_library'))
@@ -37,7 +40,6 @@
             @if (config('electronics-bom.features.excel_export'))
                 <a class="ebom-menu-item {{ request()->routeIs('ebom.export') ? 'is-active' : '' }}" href="{{ route('ebom.export') }}">导出</a>
             @endif
-            <span class="ebom-menu-item is-disabled">文档中心 <em>规划中</em></span>
             <span class="ebom-menu-item is-disabled">变更管理 <em>规划中</em></span>
         </nav>
     </aside>

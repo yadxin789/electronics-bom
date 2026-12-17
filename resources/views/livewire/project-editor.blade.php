@@ -411,6 +411,21 @@
                     <dt>单价</dt><dd>{{ $row->effectiveUnitPrice() === null ? '缺价' : number_format($row->effectiveUnitPrice(), 4) }}</dd>
                 </dl>
 
+                <h3 class="ebom-subtitle">关键件 / 供应商</h3>
+                <dl class="ebom-dl">
+                    <dt>关键件</dt><dd>{{ $row->is_critical ? '是' : '否' }}</dd>
+                    <dt>供应商</dt><dd>{{ $row->effectiveSupplierPart()?->supplier?->name ?? '未指定' }}</dd>
+                    <dt>供应商编码</dt><dd class="ebom-mono">{{ $row->effectiveSupplierPart()?->spn ?? '—' }}</dd>
+                </dl>
+
+                <h3 class="ebom-subtitle">行附件</h3>
+                @livewire('ebom-document-panel', [
+                    'linkableType' => 'item',
+                    'linkableId' => $row->id,
+                    'heading' => '该行图纸 / 检验标准',
+                    'docType' => 'drawing',
+                ], key('doc-panel-item-'.$row->id))
+
                 <div class="ebom-form-actions">
                     <button type="button" class="ebom-link ebom-link-danger" wire:click="deleteRow({{ $row->id }})" wire:confirm="删除该行及其子行？">删除该行</button>
                 </div>

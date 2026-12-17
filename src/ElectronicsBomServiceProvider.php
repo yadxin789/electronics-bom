@@ -3,6 +3,8 @@
 namespace ElectronicsBom;
 
 use ElectronicsBom\Console\InstallCommand;
+use ElectronicsBom\Console\MigrateDocumentsCommand;
+use ElectronicsBom\Console\PurgeDocumentsCommand;
 use ElectronicsBom\Console\SeedCategoriesCommand;
 use ElectronicsBom\Console\UninstallCommand;
 use ElectronicsBom\Console\ValidateTemplateCommand;
@@ -13,6 +15,8 @@ use ElectronicsBom\Livewire\BomTree;
 use ElectronicsBom\Livewire\CategoryManager;
 use ElectronicsBom\Livewire\CategoryTree;
 use ElectronicsBom\Livewire\CodingSettings;
+use ElectronicsBom\Livewire\DocumentCenter;
+use ElectronicsBom\Livewire\DocumentPanel;
 use ElectronicsBom\Livewire\EcnTimeline;
 use ElectronicsBom\Livewire\ExportPanel;
 use ElectronicsBom\Livewire\GlobalSearch;
@@ -72,6 +76,8 @@ class ElectronicsBomServiceProvider extends ServiceProvider
                 UninstallCommand::class,
                 ValidateTemplateCommand::class,
                 SeedCategoriesCommand::class,
+                MigrateDocumentsCommand::class,
+                PurgeDocumentsCommand::class,
             ]);
         }
 
@@ -105,6 +111,10 @@ class ElectronicsBomServiceProvider extends ServiceProvider
         Livewire::component('ebom-category-manager', CategoryManager::class);
         Livewire::component('ebom-coding-settings', CodingSettings::class);
         Livewire::component('ebom-global-search', GlobalSearch::class);
+
+        // v2 文档中心
+        Livewire::component('ebom-document-center', DocumentCenter::class);
+        Livewire::component('ebom-document-panel', DocumentPanel::class);
 
         if ($features->enabled('material_library')) {
             Livewire::component('ebom-category-tree', CategoryTree::class);
@@ -192,10 +202,15 @@ class ElectronicsBomServiceProvider extends ServiceProvider
             'bom.delete',
             'bom.snapshot',
             'bom.export',
+            'bom.document.confidential',
+            'bom.document.secret',
         ] as $ability) {
             // 宿主可能已定义同名 Gate（自定义角色/权限），不覆盖宿主定义
             if (! Gate::has($ability)) {
-                Gate::define($ability, fn ($user): bool => $user !== null);
+                // 密级能力默认关闭：宿主必须显式授予才能查看机密/绝密文档，
+                // 文档负责人与上传人由 DocumentService 单独放行。
+                $default = ! in_array($ability, ['bom.document.confidential', 'bom.document.secret'], true);
+                Gate::define($ability, fn ($user): bool => $default && $user !== null);
             }
         }
     }

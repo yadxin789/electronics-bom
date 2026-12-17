@@ -17,11 +17,14 @@
 | M1-4 界面层 | T125–T139 | ✅ | 路由 7 条 + 布局 + 列表/表单/详情/分类/编码/搜索 6 页 + 分页组件 + CSS v2；T136 供应商页、T137 品牌/制造商页、T139 Excel 导入 → 顺延 M2 |
 | M1-5 测试 | T140–T145 | ✅ | 13 个新用例（`MaterialWorkbenchTest`）；全量 89 tests / 339 assertions 全绿；宿主 6 个页面 HTTP 200 冒烟通过 |
 | M2 BOM 编辑器 | T201–T218 | ✅ 主体 | 迁移/模型/行服务/三区编辑器/26 列可配置/行内编辑/扫码添加/批量/汇总/校验/成本三口径/CSV 导出/工程列表改版 已完成；**T213 拖拽、T216 500 行压测 未做**（移动改用上移/下移/降级/升级按钮） |
-| M3–M6 | T301–T612 | ⬜ | 未开始 |
+| M3 文档中心 | T301–T315 | ✅ 主体 | 三表 + 上传/多版本/回滚 + 关联解绑 + ZIP 归档（按类型分目录+清单） + 文件中心（筛选/批量作废/回收站/预览抽屉/版本抽屉） + 物料文件页签 + BOM 行附件抽屉 + 历史附件迁移命令 + 密级 Gate；**T307 未走队列**（同步打包，200 文件量级够用） |
+| M4–M6 | T401–T612 | ⬜ | 未开始 |
 
 > 2026-12-17 回填：M1 全部完成。宿主 `laravel12` 已执行 8 个迁移、`vendor:publish`（views/assets）、`ebom:seed-categories`（新增 159 节点），管理员 `admin@admin.com / 123456` 已就绪。
 >
 > 2026-12-17 回填（M2）：新增 `2026_12_18_000009_add_editor_fields_to_bom_items`；`BomRowsService`（重排/批量/增删移层/校验/成本）；`ProjectEditor` 重写为三区编辑器；`ProjectList` 改版。全量 101 tests / 382 assertions 全绿；宿主 `/bom`、`/bom/projects/2`（50 行）、`/bom/projects/3` 均 200。
+>
+> 2026-12-17 回填（M3）：新增 `2026_12_18_000010_create_bom_documents_tables`（documents / document_versions / document_links）；`DocumentService`（上传校验 50MB+扩展名白名单、版本 A→Z→AA、回滚改指针、关联幂等、密级鉴权、回收站 purge）；`ArchivePackageService`（ZIP 按类型分目录 + 清单.txt）；`DocumentController`（下载/预览/批量归档）；`DocumentCenter` 文件中心 + `DocumentPanel` 嵌入式面板（物料详情「附件」页签、BOM 行抽屉）；命令 `ebom:migrate-documents`、`ebom:documents-purge`。新增 14 用例（`DocumentCenterTest`），全量 **115 tests / 437 assertions 全绿**；宿主 `migrate` + `publish` 完成，`/bom/documents` 200、文档下载/预览 200（application/pdf），并写入 3 份演示文档（规格书/装配图/CE 证书）挂到物料与工程上。
 
 ---
 

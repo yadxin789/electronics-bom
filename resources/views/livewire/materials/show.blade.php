@@ -188,23 +188,29 @@
 
     @if ($tab === 'files')
         <section class="ebom-card">
-            <h2 class="ebom-card-title">附件（规格书 / 图纸 / 认证）</h2>
-            <table class="ebom-table">
-                <thead><tr><th>文件</th><th>类型</th><th>大小</th><th>上传时间</th><th>存储位置</th></tr></thead>
-                <tbody>
-                @forelse ($attachments as $file)
-                    <tr>
-                        <td>{{ $file->original_name }}</td>
-                        <td>{{ $file->category }}</td>
-                        <td>{{ number_format(($file->size ?? 0) / 1024, 1) }} KB</td>
-                        <td>{{ $file->created_at?->format('Y-m-d H:i') }}</td>
-                        <td class="ebom-muted">{{ $file->disk }}:{{ $file->path }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5" class="ebom-muted">暂无附件。文件中心与版本管理在 M2 交付。</td></tr>
-                @endforelse
-                </tbody>
-            </table>
+            @livewire('ebom-document-panel', [
+                'linkableType' => 'material',
+                'linkableId' => $material->id,
+                'heading' => '物料文件（规格书 / 图纸 / 认证 / 测试报告）',
+                'docType' => 'spec',
+            ], key('doc-panel-material-'.$material->id))
+
+            @if ($attachments->isNotEmpty())
+                <h3 class="ebom-subtitle ebom-mt">历史附件（v0.4 上传，可在文件中心迁移补版本）</h3>
+                <table class="ebom-table">
+                    <thead><tr><th>文件</th><th>类型</th><th>大小</th><th>上传时间</th></tr></thead>
+                    <tbody>
+                    @foreach ($attachments as $file)
+                        <tr>
+                            <td>{{ $file->original_name }}</td>
+                            <td>{{ \ElectronicsBom\Models\Attachment::SPEC === $file->category ? '规格书' : $file->category }}</td>
+                            <td class="ebom-mono">{{ number_format(($file->size ?? 0) / 1024, 1) }} KB</td>
+                            <td class="ebom-muted">{{ $file->created_at?->format('Y-m-d H:i') }}</td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            @endif
         </section>
     @endif
 </div>

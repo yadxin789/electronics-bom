@@ -1,8 +1,10 @@
 <?php
 
+use ElectronicsBom\Http\Controllers\DocumentController;
 use ElectronicsBom\Livewire\BomCompare;
 use ElectronicsBom\Livewire\CategoryManager;
 use ElectronicsBom\Livewire\CodingSettings;
+use ElectronicsBom\Livewire\DocumentCenter;
 use ElectronicsBom\Livewire\ExportPanel;
 use ElectronicsBom\Livewire\GlobalSearch;
 use ElectronicsBom\Livewire\HealthPanel;
@@ -35,6 +37,12 @@ Route::middleware(config('electronics-bom.route.middleware', ['web', 'auth']))
 
         // 全局搜索
         Route::get('/search', GlobalSearch::class)->name('search');
+
+        // 文档中心
+        Route::get('/documents', DocumentCenter::class)->name('documents.index');
+        Route::get('/documents/{document}/download', [DocumentController::class, 'download'])->name('documents.download');
+        Route::get('/documents/{document}/preview', [DocumentController::class, 'preview'])->name('documents.preview');
+        Route::get('/documents-archive', [DocumentController::class, 'archive'])->name('documents.archive');
 
         // BOM 工程
         Route::get('/', ProjectList::class)->name('projects.index');

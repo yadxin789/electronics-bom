@@ -35,6 +35,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | 文档中心
+    |--------------------------------------------------------------------------
+    | 一个文档可有多个版本；文件只落盘一次。 confidential/secret 需对应 Gate
+    | （bom.document.confidential / bom.document.secret），负责人与上传人例外。
+    */
+    'documents' => [
+        'disk' => env('EBOM_DOCUMENT_DISK', 'ebom'),
+        'path' => env('EBOM_DOCUMENT_PATH', 'electronics-bom/documents'),
+        'max_bytes' => (int) env('EBOM_DOCUMENT_MAX_BYTES', 52428800), // 50 MB
+        'retention_days' => (int) env('EBOM_DOCUMENT_RETENTION_DAYS', 30),
+        'secret_user_ids' => [],
+        'extensions' => [
+            'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'csv', 'txt',
+            'dwg', 'dxf', 'step', 'stp', 'iges', 'igs', 'zip', 'rar', '7z',
+            'png', 'jpg', 'jpeg', 'gif', 'webp', 'tif', 'tiff',
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | 队列（大批量导入导出）
     |--------------------------------------------------------------------------
     */
