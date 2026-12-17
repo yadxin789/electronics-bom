@@ -18,15 +18,51 @@
 
 ## 2. 安装
 
-> 当前包尚未发布到 Packagist/私有仓库；以下命令为发布后的安装方式。
+> 本包**未上架 Packagist**，通过私有 Git 仓库（VCS）安装。需要安装方对 `github.com/yadxin789/electronics-bom` 有读取权限。
+> 已发布版本：`v0.4.0`（`main` 分支最新提交同版本内容）。
+
+**第 1 步：声明仓库**
+
+```bash
+composer config repositories.electronics-bom vcs https://github.com/yadxin789/electronics-bom.git
+```
+
+私有仓库也可用 SSH：`git@github.com:yadxin789/electronics-bom.git`（本机已配 deploy key 时更省事，免去 token）。
+
+**第 2 步：安装指定版本**
 
 ```bash
 composer require electronics-bom/electronics-bom:^0.4
 ```
 
+只写 `^0.4` 时 Composer 只认 `v0.4.x` 这类 tag；想跟随 `main` 最新提交用 `dev-main`（不推荐用于生产，版本不可追溯）。
+
+**第 3 步（CI / 部署机）：无交互认证**
+
+服务器上没有浏览器登录能力时，用只读 token 走环境变量，不要写进 `composer.json`：
+
+```bash
+export COMPOSER_AUTH='{"github-oauth":{"github.com":"ghp_xxxxxxxx"}}'
+composer install --no-dev --prefer-dist
+```
+
+GitHub 的细粒度 token 只需该仓库 `Contents: Read` 权限。凭据也可写在部署机 `~/.composer/auth.json`，注意文件权限 600 且不要入库。
+
 > **安全公告拦截**：本包依赖 `phpspreadsheet ^5.0`，Composer 2.7+ 默认会因 advisory 阻断安装。宿主若确认可接受该公告，执行
 > `composer config policy.advisories.block false` 后重试；不放开策略时 `require` 会报 `Found X security vulnerability advisories`。
-> 正式发版前应随 PhpSpreadsheet 升级到无公告版本并把该开关恢复为默认。
+> 正式对外交付前应随 PhpSpreadsheet 升级到无公告版本并把该开关恢复为默认。
+
+**本地开发时的替代写法**（不联网、改包即时生效）：
+
+```json
+{
+  "repositories": [
+    { "type": "path", "url": "../BOM管理", "options": { "symlink": true } }
+  ]
+}
+```
+
+`composer require electronics-bom/electronics-bom:@dev` 即可，包目录里的改动立刻反映到宿主。
 
 Laravel 会自动发现包的 ServiceProvider。若宿主关闭了包自动发现，请按包内提示在 `config/app.php` 中手工注册 ServiceProvider，然后继续。
 
