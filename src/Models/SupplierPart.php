@@ -9,6 +9,13 @@ class SupplierPart extends BaseModel
 {
     protected string $tableName = 'supplier_parts';
 
+    protected $casts = [
+        'moq' => 'decimal:4',
+        'pack_qty' => 'decimal:4',
+        'lead_time_days' => 'integer',
+        'is_primary' => 'boolean',
+    ];
+
     public function material(): BelongsTo
     {
         return $this->belongsTo(Material::class, 'material_id');

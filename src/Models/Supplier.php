@@ -12,4 +12,9 @@ class Supplier extends BaseModel
     {
         return $this->hasMany(SupplierPart::class, 'supplier_id');
     }
+
+    public function materials(): HasMany
+    {
+        return $this->hasMany(Material::class, 'default_supplier_id');
+    }
 }

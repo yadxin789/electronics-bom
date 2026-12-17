@@ -1,16 +1,550 @@
-.ebom-app { font-family: system-ui, "Microsoft YaHei", sans-serif; margin: 0; color: #1f2937; background: #f8fafc; }
-.ebom-nav { display: flex; gap: 16px; padding: 12px 24px; background: #0f172a; }
-.ebom-nav a { color: #e2e8f0; text-decoration: none; }
-.ebom-main { padding: 24px; }
-.ebom-card, .ebom-panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
-.ebom-toolbar { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
-.ebom-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
-.ebom-table { width: 100%; border-collapse: collapse; }
-.ebom-table th, .ebom-table td { border-bottom: 1px solid #e2e8f0; padding: 6px 8px; text-align: left; font-size: 14px; }
-.ebom-error { color: #b91c1c; }
-.ebom-ok { color: #15803d; }
-.ebom-hint { color: #64748b; font-size: 13px; }
+/* ============================================================
+   Electronics BOM — UI v2
+   设计令牌 → 外壳(侧栏/顶栏) → 通用组件 → 页面级组件
+   ============================================================ */
+
+:root {
+    --ebom-bg: #f5f7fa;
+    --ebom-surface: #ffffff;
+    --ebom-surface-alt: #fafbfc;
+    --ebom-border: #e3e8ef;
+    --ebom-border-strong: #cfd7e3;
+    --ebom-text: #1f2937;
+    --ebom-text-soft: #5b6b7f;
+    --ebom-muted: #8a97a8;
+
+    --ebom-primary: #1a6dff;
+    --ebom-primary-dark: #1257d6;
+    --ebom-primary-soft: #eaf1ff;
+
+    --ebom-ok: #0f9d58;
+    --ebom-ok-soft: #e7f6ee;
+    --ebom-warn: #c47b00;
+    --ebom-warn-soft: #fdf3e2;
+    --ebom-danger: #d92d20;
+    --ebom-danger-soft: #fdeceb;
+
+    --ebom-radius: 10px;
+    --ebom-radius-sm: 7px;
+    --ebom-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .06);
+
+    --ebom-sidebar-bg: #101a2b;
+    --ebom-sidebar-text: #b9c5d6;
+
+    --ebom-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body.ebom-app {
+    margin: 0;
+    background: var(--ebom-bg);
+    color: var(--ebom-text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--ebom-primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ---------- 外壳 ---------- */
+.ebom-shell { display: flex; min-height: 100vh; }
+
+.ebom-sidebar {
+    width: 216px;
+    flex: 0 0 216px;
+    background: var(--ebom-sidebar-bg);
+    color: var(--ebom-sidebar-text);
+    display: flex;
+    flex-direction: column;
+    padding: 18px 12px 24px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+}
+
+.ebom-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 8px 18px;
+    color: #fff;
+}
+.ebom-brand:hover { text-decoration: none; }
+
+.ebom-brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #1a6dff, #4c9bff);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: #fff;
+    font-size: 15px;
+}
+
+.ebom-brand-text {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    display: flex;
+    flex-direction: column;
+}
+.ebom-brand-text small {
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #6f8098;
+    margin-top: 2px;
+}
+
+.ebom-menu { display: flex; flex-direction: column; gap: 2px; }
+
+.ebom-menu-group {
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #5d6d85;
+    padding: 16px 10px 6px;
+}
+
+.ebom-menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: var(--ebom-radius-sm);
+    color: var(--ebom-sidebar-text);
+    font-size: 13.5px;
+    transition: background .15s ease, color .15s ease;
+}
+.ebom-menu-item:hover { background: rgba(255, 255, 255, .06); color: #fff; text-decoration: none; }
+.ebom-menu-item.is-active { background: var(--ebom-primary); color: #fff; font-weight: 500; }
+.ebom-menu-item.is-disabled { color: #55637a; cursor: not-allowed; }
+.ebom-menu-item.is-disabled em {
+    font-style: normal;
+    font-size: 10px;
+    border: 1px solid #34415a;
+    border-radius: 999px;
+    padding: 0 6px;
+}
+
+/* ---------- 主区 ---------- */
+.ebom-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.ebom-topbar {
+    height: 58px;
+    background: var(--ebom-surface);
+    border-bottom: 1px solid var(--ebom-border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 24px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
+
+.ebom-global-search {
+    flex: 1;
+    max-width: 560px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--ebom-surface-alt);
+    border: 1px solid var(--ebom-border);
+    border-radius: var(--ebom-radius-sm);
+    padding: 0 10px;
+    height: 36px;
+}
+.ebom-global-search:focus-within { border-color: var(--ebom-primary); box-shadow: 0 0 0 3px var(--ebom-primary-soft); }
+.ebom-global-search-icon { color: var(--ebom-muted); font-size: 15px; }
+.ebom-global-search input {
+    flex: 1;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font-size: 13px;
+    color: var(--ebom-text);
+}
+
+.ebom-topbar-right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.ebom-user { color: var(--ebom-text-soft); font-size: 13px; }
+
+.ebom-main { padding: 22px 24px 48px; flex: 1; }
+
+/* ---------- 页头 ---------- */
+.ebom-page { display: flex; flex-direction: column; gap: 16px; }
+
+.ebom-page-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+.ebom-page-head h1 {
+    font-size: 21px;
+    font-weight: 650;
+    margin: 0 0 4px;
+    letter-spacing: -.01em;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.ebom-page-head p { margin: 0; }
+.ebom-page-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+.ebom-breadcrumb { font-size: 12.5px; color: var(--ebom-muted); margin: 0 0 4px !important; }
+.ebom-title-code { font-size: 15px; color: var(--ebom-text-soft); font-weight: 500; }
+
+.ebom-muted { color: var(--ebom-muted); }
+.ebom-mono { font-family: var(--ebom-mono); font-size: 12.8px; letter-spacing: -.01em; }
+.ebom-mt { margin-top: 26px; }
+.ebom-subtitle { font-size: 13px; font-weight: 600; margin: 18px 0 8px; color: var(--ebom-text-soft); }
+
+/* ---------- 卡片 ---------- */
+.ebom-card,
+.ebom-panel {
+    background: var(--ebom-surface);
+    border: 1px solid var(--ebom-border);
+    border-radius: var(--ebom-radius);
+    box-shadow: var(--ebom-shadow);
+    padding: 18px 20px;
+}
+.ebom-panel { margin-bottom: 16px; }
+
+.ebom-card-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0 0 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--ebom-border);
+    color: var(--ebom-text);
+}
+
+/* ---------- 布局 ---------- */
+.ebom-split {
+    display: grid;
+    grid-template-columns: 244px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+.ebom-split-rev {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 16px;
+    align-items: start;
+}
+.ebom-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+}
+.ebom-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.ebom-row { padding: 4px 0; font-size: 13.5px; }
 .ebom-tree-node { padding: 4px 0; }
-.ebom-row { padding: 4px 0; font-size: 14px; }
-button { cursor: pointer; padding: 4px 10px; }
-input, select, textarea { padding: 4px 8px; }
+
+@media (max-width: 1180px) {
+    .ebom-split, .ebom-split-rev { grid-template-columns: 1fr; }
+}
+
+/* ---------- 分类树 ---------- */
+.ebom-tree-panel {
+    padding: 10px;
+    max-height: calc(100vh - 180px);
+    overflow-y: auto;
+    position: sticky;
+    top: 78px;
+}
+
+.ebom-tree-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: var(--ebom-radius-sm);
+    padding: 6px 8px;
+    font-size: 13px;
+    color: var(--ebom-text-soft);
+    cursor: pointer;
+    font-family: inherit;
+}
+.ebom-tree-item:hover { background: var(--ebom-surface-alt); color: var(--ebom-text); }
+.ebom-tree-item.is-active { background: var(--ebom-primary-soft); color: var(--ebom-primary-dark); font-weight: 600; }
+.ebom-tree-level-2 { padding-left: 20px; font-size: 12.6px; }
+.ebom-tree-level-3 { padding-left: 34px; font-size: 12.2px; color: var(--ebom-muted); }
+.ebom-tree-group { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--ebom-border); }
+.ebom-tree-indent { display: inline-block; }
+.ebom-cat-code { font-family: var(--ebom-mono); font-size: 11px; color: var(--ebom-muted); }
+.ebom-count { margin-left: auto; font-size: 11px; color: var(--ebom-muted); font-weight: 500; }
+
+/* ---------- 工具条 ---------- */
+.ebom-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+}
+.ebom-toolbar-spacer { flex: 1; }
+
+/* ---------- 按钮 ---------- */
+button { cursor: pointer; }
+
+.ebom-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: var(--ebom-radius-sm);
+    border: 1px solid var(--ebom-border-strong);
+    background: var(--ebom-surface);
+    color: var(--ebom-text);
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s ease, border-color .15s ease;
+}
+.ebom-btn:hover { background: var(--ebom-surface-alt); border-color: var(--ebom-muted); text-decoration: none; }
+.ebom-btn:disabled { opacity: .6; cursor: not-allowed; }
+
+.ebom-btn-primary {
+    background: var(--ebom-primary);
+    border-color: var(--ebom-primary);
+    color: #fff;
+    font-weight: 500;
+}
+.ebom-btn-primary:hover { background: var(--ebom-primary-dark); border-color: var(--ebom-primary-dark); color: #fff; }
+
+.ebom-link {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    font-size: 12.8px;
+    color: var(--ebom-primary);
+    cursor: pointer;
+}
+.ebom-link:hover { text-decoration: underline; }
+.ebom-link-danger { color: var(--ebom-danger); }
+
+/* ---------- 表单控件 ---------- */
+.ebom-input, .ebom-select, .ebom-textarea,
+.ebom-field input, .ebom-field select, .ebom-field textarea {
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--ebom-border-strong);
+    border-radius: var(--ebom-radius-sm);
+    background: var(--ebom-surface);
+    font-size: 13px;
+    font-family: inherit;
+    color: var(--ebom-text);
+    outline: none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.ebom-textarea, .ebom-field textarea { height: auto; padding: 9px 10px; resize: vertical; }
+.ebom-input:focus, .ebom-select:focus, .ebom-textarea:focus,
+.ebom-field input:focus, .ebom-field select:focus, .ebom-field textarea:focus {
+    border-color: var(--ebom-primary);
+    box-shadow: 0 0 0 3px var(--ebom-primary-soft);
+}
+.ebom-input-search { max-width: 300px; }
+.ebom-input-short { width: 62px !important; flex: 0 0 62px; }
+.ebom-select { max-width: 190px; }
+
+.ebom-inline { display: flex; align-items: center; gap: 8px; }
+.ebom-inline .ebom-input { flex: 1; max-width: none; }
+
+.ebom-form { display: flex; flex-direction: column; gap: 16px; }
+.ebom-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 14px 18px;
+}
+.ebom-field-wide { grid-column: 1 / -1; }
+.ebom-field { display: flex; flex-direction: column; gap: 5px; }
+.ebom-field > span { font-size: 12.5px; color: var(--ebom-text-soft); font-weight: 500; }
+.ebom-field > span em { color: var(--ebom-danger); font-style: normal; }
+.ebom-field-check { flex-direction: row; align-items: center; gap: 8px; padding-top: 22px; }
+.ebom-field-check input { width: 15px; height: 15px; }
+.ebom-field-error { color: var(--ebom-danger); font-size: 12px; }
+
+.ebom-form-stack { display: flex; flex-direction: column; gap: 14px; }
+.ebom-form-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+
+/* ---------- 表格 ---------- */
+.ebom-table-card { padding: 16px 18px; }
+.ebom-table-wrap { overflow-x: auto; }
+
+.ebom-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+}
+.ebom-table thead th {
+    text-align: left;
+    font-size: 11.5px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--ebom-muted);
+    font-weight: 600;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--ebom-border);
+    background: var(--ebom-surface-alt);
+    white-space: nowrap;
+}
+.ebom-table thead th:first-child { border-top-left-radius: var(--ebom-radius-sm); }
+.ebom-table thead th:last-child { border-top-right-radius: var(--ebom-radius-sm); }
+.ebom-table tbody td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--ebom-border);
+    vertical-align: middle;
+}
+.ebom-table tbody tr:hover { background: #f8fafd; }
+.ebom-table tbody tr:last-child td { border-bottom: 0; }
+.ebom-actions-cell { white-space: nowrap; text-align: right; }
+.ebom-actions-cell > * + * { margin-left: 10px; }
+
+/* ---------- 标签 ---------- */
+.ebom-tag {
+    display: inline-block;
+    font-size: 11.5px;
+    line-height: 1.5;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #eef1f6;
+    color: var(--ebom-text-soft);
+    white-space: nowrap;
+}
+.ebom-tag-ok { background: var(--ebom-ok-soft); color: var(--ebom-ok); }
+.ebom-tag-info { background: var(--ebom-primary-soft); color: var(--ebom-primary-dark); }
+.ebom-tag-warn { background: var(--ebom-warn-soft); color: var(--ebom-warn); }
+.ebom-tag-danger { background: var(--ebom-danger-soft); color: var(--ebom-danger); }
+
+/* ---------- 页签 ---------- */
+.ebom-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--ebom-border); }
+.ebom-tab {
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 13.5px;
+    color: var(--ebom-text-soft);
+    cursor: pointer;
+}
+.ebom-tab:hover { color: var(--ebom-text); }
+.ebom-tab.is-active { color: var(--ebom-primary); border-bottom-color: var(--ebom-primary); font-weight: 600; }
+
+/* ---------- 描述列表 ---------- */
+.ebom-dl {
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: 8px 14px;
+    margin: 0;
+    font-size: 13px;
+}
+.ebom-dl dt { color: var(--ebom-muted); }
+.ebom-dl dd { margin: 0; }
+
+/* ---------- 提示 ---------- */
+.ebom-alert {
+    padding: 10px 14px;
+    border-radius: var(--ebom-radius-sm);
+    font-size: 13px;
+    border: 1px solid transparent;
+}
+.ebom-alert-ok { background: var(--ebom-ok-soft); border-color: #bfe6d1; color: #0b6b3d; }
+.ebom-alert-danger { background: var(--ebom-danger-soft); border-color: #f6c8c4; color: #96201a; }
+
+.ebom-error { color: var(--ebom-danger); }
+.ebom-ok { color: var(--ebom-ok); }
+.ebom-hint { color: var(--ebom-muted); font-size: 12.5px; }
+
+/* ---------- 空状态 ---------- */
+.ebom-empty { text-align: center; padding: 40px 20px; }
+.ebom-empty p { margin: 4px 0; }
+.ebom-empty-icon { font-size: 30px; color: var(--ebom-border-strong); line-height: 1; margin-bottom: 10px; }
+.ebom-empty .ebom-btn { margin-top: 14px; }
+
+/* ---------- 分页 ---------- */
+.ebom-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 14px;
+    font-size: 12.5px;
+    color: var(--ebom-muted);
+}
+.ebom-page-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--ebom-border-strong);
+    border-radius: var(--ebom-radius-sm);
+    color: var(--ebom-text-soft);
+    background: var(--ebom-surface);
+}
+.ebom-page-btn:hover { border-color: var(--ebom-muted); text-decoration: none; }
+.ebom-page-btn.is-disabled { opacity: .45; pointer-events: none; }
+
+/* ---------- 搜索页 ---------- */
+.ebom-search-hero { padding: 22px; }
+.ebom-search-form .ebom-input { height: 42px; font-size: 14px; }
+.ebom-search-form .ebom-btn { height: 42px; padding: 0 22px; }
+.ebom-recent {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+    font-size: 12.5px;
+}
+.ebom-chip {
+    border: 1px solid var(--ebom-border);
+    background: var(--ebom-surface-alt);
+    border-radius: 999px;
+    padding: 3px 11px;
+    font-size: 12px;
+    font-family: inherit;
+    color: var(--ebom-text-soft);
+    cursor: pointer;
+}
+.ebom-chip:hover { border-color: var(--ebom-primary); color: var(--ebom-primary); }
+
+/* ---------- 条码录入区 ---------- */
+.ebom-barcode-form { margin-bottom: 16px; flex-wrap: wrap; }
+.ebom-barcode-form .ebom-input { max-width: 320px; }
+
+/* ---------- 号段列表 ---------- */
+.ebom-code-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ebom-code-list li {
+    background: var(--ebom-surface-alt);
+    border: 1px solid var(--ebom-border);
+    border-radius: var(--ebom-radius-sm);
+    padding: 5px 10px;
+    font-size: 13px;
+}
+
+/* ---------- 加载态 ---------- */
+[wire\:loading] { opacity: .7; }

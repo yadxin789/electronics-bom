@@ -3,31 +3,38 @@
 namespace ElectronicsBom;
 
 use ElectronicsBom\Console\InstallCommand;
+use ElectronicsBom\Console\SeedCategoriesCommand;
 use ElectronicsBom\Console\UninstallCommand;
 use ElectronicsBom\Console\ValidateTemplateCommand;
-use ElectronicsBom\Models\AlternateGroup;
-use ElectronicsBom\Models\AlternateItem;
-use ElectronicsBom\Models\Attachment;
-use ElectronicsBom\Models\BomItem;
-use ElectronicsBom\Models\BomProject;
-use ElectronicsBom\Models\QuoteTier;
 use ElectronicsBom\Livewire\AlternatePanel;
 use ElectronicsBom\Livewire\AttachmentPanel;
 use ElectronicsBom\Livewire\BomCompare;
 use ElectronicsBom\Livewire\BomTree;
+use ElectronicsBom\Livewire\CategoryManager;
 use ElectronicsBom\Livewire\CategoryTree;
+use ElectronicsBom\Livewire\CodingSettings;
 use ElectronicsBom\Livewire\EcnTimeline;
 use ElectronicsBom\Livewire\ExportPanel;
+use ElectronicsBom\Livewire\GlobalSearch;
 use ElectronicsBom\Livewire\HealthPanel;
 use ElectronicsBom\Livewire\ImportWizard;
 use ElectronicsBom\Livewire\ItemEditor;
 use ElectronicsBom\Livewire\ItemTable;
+use ElectronicsBom\Livewire\MaterialDetail;
+use ElectronicsBom\Livewire\MaterialForm;
+use ElectronicsBom\Livewire\MaterialList;
 use ElectronicsBom\Livewire\MpnPanel;
 use ElectronicsBom\Livewire\ProjectEditor;
 use ElectronicsBom\Livewire\ProjectList;
 use ElectronicsBom\Livewire\QuotePanel;
 use ElectronicsBom\Livewire\VersionPanel;
 use ElectronicsBom\Livewire\WhereUsed;
+use ElectronicsBom\Models\AlternateGroup;
+use ElectronicsBom\Models\AlternateItem;
+use ElectronicsBom\Models\Attachment;
+use ElectronicsBom\Models\BomItem;
+use ElectronicsBom\Models\BomProject;
+use ElectronicsBom\Models\QuoteTier;
 use ElectronicsBom\Observers\BomObserver;
 use ElectronicsBom\Support\FeatureGate;
 use Illuminate\Support\Facades\Gate;
@@ -64,6 +71,7 @@ class ElectronicsBomServiceProvider extends ServiceProvider
                 InstallCommand::class,
                 UninstallCommand::class,
                 ValidateTemplateCommand::class,
+                SeedCategoriesCommand::class,
             ]);
         }
 
@@ -87,6 +95,16 @@ class ElectronicsBomServiceProvider extends ServiceProvider
         Livewire::component('ebom-health-panel', HealthPanel::class);
         Livewire::component('ebom-compare', BomCompare::class);
         Livewire::component('ebom-where-used', WhereUsed::class);
+        Livewire::component('ebom-mpn-panel', MpnPanel::class);
+        Livewire::component('ebom-version-panel', VersionPanel::class);
+
+        // v2 物料主数据（P0 页面）
+        Livewire::component('ebom-material-list', MaterialList::class);
+        Livewire::component('ebom-material-form', MaterialForm::class);
+        Livewire::component('ebom-material-detail', MaterialDetail::class);
+        Livewire::component('ebom-category-manager', CategoryManager::class);
+        Livewire::component('ebom-coding-settings', CodingSettings::class);
+        Livewire::component('ebom-global-search', GlobalSearch::class);
 
         if ($features->enabled('material_library')) {
             Livewire::component('ebom-category-tree', CategoryTree::class);
@@ -99,8 +117,6 @@ class ElectronicsBomServiceProvider extends ServiceProvider
 
         if ($features->enabled('quotes')) {
             Livewire::component('ebom-quote-panel', QuotePanel::class);
-        Livewire::component('ebom-mpn-panel', MpnPanel::class);
-        Livewire::component('ebom-version-panel', VersionPanel::class);
         }
 
         if ($features->enabled('ecn')) {
