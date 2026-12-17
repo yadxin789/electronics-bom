@@ -5,6 +5,8 @@ namespace ElectronicsBom;
 use ElectronicsBom\Console\InstallCommand;
 use ElectronicsBom\Console\MigrateDocumentsCommand;
 use ElectronicsBom\Console\PurgeDocumentsCommand;
+use ElectronicsBom\Console\RebuildSearchIndexCommand;
+use ElectronicsBom\Console\SearchBenchmarkCommand;
 use ElectronicsBom\Console\SeedCategoriesCommand;
 use ElectronicsBom\Console\UninstallCommand;
 use ElectronicsBom\Console\ValidateTemplateCommand;
@@ -15,6 +17,7 @@ use ElectronicsBom\Livewire\BomTree;
 use ElectronicsBom\Livewire\CategoryManager;
 use ElectronicsBom\Livewire\CategoryTree;
 use ElectronicsBom\Livewire\CodingSettings;
+use ElectronicsBom\Livewire\CommandPalette;
 use ElectronicsBom\Livewire\DocumentCenter;
 use ElectronicsBom\Livewire\DocumentPanel;
 use ElectronicsBom\Livewire\EcnTimeline;
@@ -33,13 +36,16 @@ use ElectronicsBom\Livewire\ProjectList;
 use ElectronicsBom\Livewire\QuotePanel;
 use ElectronicsBom\Livewire\VersionPanel;
 use ElectronicsBom\Livewire\WhereUsed;
+use ElectronicsBom\Livewire\Workbench;
 use ElectronicsBom\Models\AlternateGroup;
 use ElectronicsBom\Models\AlternateItem;
 use ElectronicsBom\Models\Attachment;
 use ElectronicsBom\Models\BomItem;
 use ElectronicsBom\Models\BomProject;
+use ElectronicsBom\Models\Material;
 use ElectronicsBom\Models\QuoteTier;
 use ElectronicsBom\Observers\BomObserver;
+use ElectronicsBom\Search\FtsSearchDriver;
 use ElectronicsBom\Support\FeatureGate;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -78,11 +84,14 @@ class ElectronicsBomServiceProvider extends ServiceProvider
                 SeedCategoriesCommand::class,
                 MigrateDocumentsCommand::class,
                 PurgeDocumentsCommand::class,
+                RebuildSearchIndexCommand::class,
+                SearchBenchmarkCommand::class,
             ]);
         }
 
         $this->defineDefaultGates();
         $this->registerObservers();
+        $this->registerSearchSync();
         $this->registerLivewireComponents();
     }
 
@@ -115,6 +124,10 @@ class ElectronicsBomServiceProvider extends ServiceProvider
         // v2 文档中心
         Livewire::component('ebom-document-center', DocumentCenter::class);
         Livewire::component('ebom-document-panel', DocumentPanel::class);
+
+        // v2 工作台与命令面板
+        Livewire::component('ebom-workbench', Workbench::class);
+        Livewire::component('ebom-command-palette', CommandPalette::class);
 
         if ($features->enabled('material_library')) {
             Livewire::component('ebom-category-tree', CategoryTree::class);
@@ -157,6 +170,27 @@ class ElectronicsBomServiceProvider extends ServiceProvider
         ] as $model) {
             $model::observe(BomObserver::class);
         }
+    }
+
+    /**
+     * 物料写操作后增量同步全文索引（FTS 不可用时 sync 内部直接返回）。
+     */
+    protected function registerSearchSync(): void
+    {
+        if (config('electronics-bom.search.driver', 'auto') === 'like') {
+            return;
+        }
+
+        $sync = function (Material $material): void {
+            try {
+                app(FtsSearchDriver::class)->sync((int) $material->getKey());
+            } catch (\Throwable) {
+                // 索引同步失败不影响主流程，可 `ebom:search-rebuild` 修复
+            }
+        };
+
+        Material::saved($sync);
+        Material::deleted($sync);
     }
 
     /**

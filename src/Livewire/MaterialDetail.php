@@ -32,6 +32,12 @@ class MaterialDetail extends Component
             'supplierParts.supplier',
             'defaultSupplier',
         ]);
+
+        try {
+            app(\ElectronicsBom\Services\SearchService::class)->recordView((int) $material->id);
+        } catch (\Throwable) {
+            // 查看记录失败不影响页面
+        }
     }
 
     public function setTab(string $tab): void

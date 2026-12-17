@@ -13,12 +13,15 @@
 <body class="ebom-app">
 <div class="ebom-shell">
     <aside class="ebom-sidebar">
-        <a class="ebom-brand" href="{{ route('ebom.projects.index') }}">
+        <a class="ebom-brand" href="{{ route('ebom.workbench') }}">
             <span class="ebom-brand-mark">B</span>
             <span class="ebom-brand-text">电子产品 BOM<small>Engineering BOM</small></span>
         </a>
 
         <nav class="ebom-menu">
+            <div class="ebom-menu-group">总览</div>
+            <a class="ebom-menu-item {{ request()->routeIs('ebom.workbench') ? 'is-active' : '' }}" href="{{ route('ebom.workbench') }}">工作台</a>
+
             <div class="ebom-menu-group">物料管理</div>
             <a class="ebom-menu-item {{ request()->routeIs('ebom.materials.*') ? 'is-active' : '' }}" href="{{ route('ebom.materials.index') }}">物料列表</a>
             <a class="ebom-menu-item {{ request()->routeIs('ebom.categories.*') ? 'is-active' : '' }}" href="{{ route('ebom.categories.index') }}">物料分类</a>
@@ -64,6 +67,7 @@
         </main>
     </div>
 </div>
+@livewire('ebom-command-palette')
 @livewireScripts
 @stack('scripts')
 </body>

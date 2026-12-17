@@ -18,13 +18,16 @@
 | M1-5 测试 | T140–T145 | ✅ | 13 个新用例（`MaterialWorkbenchTest`）；全量 89 tests / 339 assertions 全绿；宿主 6 个页面 HTTP 200 冒烟通过 |
 | M2 BOM 编辑器 | T201–T218 | ✅ 主体 | 迁移/模型/行服务/三区编辑器/26 列可配置/行内编辑/扫码添加/批量/汇总/校验/成本三口径/CSV 导出/工程列表改版 已完成；**T213 拖拽、T216 500 行压测 未做**（移动改用上移/下移/降级/升级按钮） |
 | M3 文档中心 | T301–T315 | ✅ 主体 | 三表 + 上传/多版本/回滚 + 关联解绑 + ZIP 归档（按类型分目录+清单） + 文件中心（筛选/批量作废/回收站/预览抽屉/版本抽屉） + 物料文件页签 + BOM 行附件抽屉 + 历史附件迁移命令 + 密级 Gate；**T307 未走队列**（同步打包，200 文件量级够用） |
-| M4–M6 | T401–T612 | ⬜ | 未开始 |
+| M4 搜索与工作台 | T401–T408 | ✅ | `SearchDriver` 契约 + LIKE / SQLite FTS5(trigram) 双驱动，`auto` 自动降级；权重（精确料号/MPN/前缀/量产/最近查看）+ 物料浏览记录表；Ctrl+K 命令面板；工作台 KPI/6 大类分布/最近工程/最近文档/最近搜索；`/bom` 改为工作台、工程列表移到 `/bom/projects`；压测命令 2 万物料 P95 ≈ 56 ms；**T407 未做独立 tests/Benchmark 目录**（用 `ebom:search-benchmark` 命令替代） |
+| M5–M6 | T501–T612 | ⬜ | 未开始 |
 
 > 2026-12-17 回填：M1 全部完成。宿主 `laravel12` 已执行 8 个迁移、`vendor:publish`（views/assets）、`ebom:seed-categories`（新增 159 节点），管理员 `admin@admin.com / 123456` 已就绪。
 >
 > 2026-12-17 回填（M2）：新增 `2026_12_18_000009_add_editor_fields_to_bom_items`；`BomRowsService`（重排/批量/增删移层/校验/成本）；`ProjectEditor` 重写为三区编辑器；`ProjectList` 改版。全量 101 tests / 382 assertions 全绿；宿主 `/bom`、`/bom/projects/2`（50 行）、`/bom/projects/3` 均 200。
 >
 > 2026-12-17 回填（M3）：新增 `2026_12_18_000010_create_bom_documents_tables`（documents / document_versions / document_links）；`DocumentService`（上传校验 50MB+扩展名白名单、版本 A→Z→AA、回滚改指针、关联幂等、密级鉴权、回收站 purge）；`ArchivePackageService`（ZIP 按类型分目录 + 清单.txt）；`DocumentController`（下载/预览/批量归档）；`DocumentCenter` 文件中心 + `DocumentPanel` 嵌入式面板（物料详情「附件」页签、BOM 行抽屉）；命令 `ebom:migrate-documents`、`ebom:documents-purge`。新增 14 用例（`DocumentCenterTest`），全量 **115 tests / 437 assertions 全绿**；宿主 `migrate` + `publish` 完成，`/bom/documents` 200、文档下载/预览 200（application/pdf），并写入 3 份演示文档（规格书/装配图/CE 证书）挂到物料与工程上。
+>
+> 2026-12-17 回填（M4）：新增 `2026_12_18_000011_create_bom_material_views_table`、`2026_12_18_000012_create_bom_material_search_index`（SQLite FTS5 trigram，非 SQLite 自动跳过）；`Contracts\SearchDriver` + `Search\LikeSearchDriver` / `Search\FtsSearchDriver` + `SearchService`（auto 选驱动、短词回落 LIKE、权重叠加、最近查看加权）；`CommandPalette`（Ctrl/Cmd+K）、`Workbench`；路由 `/bom` 工作台 + `/bom/projects` 列表；命令 `ebom:search-rebuild`、`ebom:search-benchmark`。新增 10 用例（`SearchTest`），全量 **125 tests / 468 assertions 全绿**；宿主 2 万物料压测 P50 12–55 ms / P95 ≤ 56 ms（目标 300 ms）；`/bom`、`/bom/projects`、`/bom/search`、`/bom/documents`、`/bom/materials` 全部 200，命令面板挂载正常。
 
 ---
 

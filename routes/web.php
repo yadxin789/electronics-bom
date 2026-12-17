@@ -15,6 +15,7 @@ use ElectronicsBom\Livewire\MaterialList;
 use ElectronicsBom\Livewire\ProjectEditor;
 use ElectronicsBom\Livewire\ProjectList;
 use ElectronicsBom\Livewire\WhereUsed;
+use ElectronicsBom\Livewire\Workbench;
 use ElectronicsBom\Support\FeatureGate;
 use Illuminate\Support\Facades\Route;
 
@@ -44,8 +45,11 @@ Route::middleware(config('electronics-bom.route.middleware', ['web', 'auth']))
         Route::get('/documents/{document}/preview', [DocumentController::class, 'preview'])->name('documents.preview');
         Route::get('/documents-archive', [DocumentController::class, 'archive'])->name('documents.archive');
 
+        // 工作台
+        Route::get('/', Workbench::class)->name('workbench');
+
         // BOM 工程
-        Route::get('/', ProjectList::class)->name('projects.index');
+        Route::get('/projects', ProjectList::class)->name('projects.index');
         Route::get('/projects/create', ProjectList::class)->name('projects.create');
         Route::get('/projects/{project}', ProjectEditor::class)->name('projects.edit');
 

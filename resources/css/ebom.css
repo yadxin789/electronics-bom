@@ -857,3 +857,81 @@ button { cursor: pointer; }
 }
 .ebom-doc-candidates { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow: auto; }
 .ebom-doc-candidates li { display: flex; justify-content: space-between; gap: 10px; font-size: 12.8px; }
+
+/* ===== 工作台（M4） ===== */
+.ebom-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+}
+.ebom-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    background: var(--ebom-surface);
+    border: 1px solid var(--ebom-border);
+    border-radius: var(--ebom-radius);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.ebom-kpi:hover { border-color: var(--ebom-primary); box-shadow: 0 4px 14px rgba(20, 60, 140, .08); }
+.ebom-kpi-label { font-size: 12.5px; color: var(--ebom-muted); }
+.ebom-kpi strong { font-size: 26px; line-height: 1.1; font-weight: 600; letter-spacing: -.02em; }
+.ebom-kpi-sub { font-size: 11.5px; color: var(--ebom-muted); }
+.ebom-kpi.is-warn strong { color: var(--ebom-danger); }
+.ebom-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+
+.ebom-dist { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.ebom-dist-row { display: grid; grid-template-columns: 190px 1fr 48px; gap: 10px; align-items: center; font-size: 12.8px; }
+.ebom-dist-name { display: flex; align-items: center; gap: 6px; }
+.ebom-dist-bar { height: 8px; background: var(--ebom-surface-alt); border-radius: 999px; overflow: hidden; }
+.ebom-dist-bar span { display: block; height: 100%; background: linear-gradient(90deg, #3d6fd0, #6f9bf0); border-radius: 999px; }
+.ebom-dist-value { text-align: right; font-family: var(--ebom-mono); font-size: 12.5px; color: var(--ebom-text-soft); }
+
+.ebom-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.ebom-quick-item {
+    padding: 7px 12px;
+    border: 1px solid var(--ebom-border);
+    border-radius: var(--ebom-radius-sm);
+    font-size: 12.8px;
+    text-decoration: none;
+    color: var(--ebom-text-soft);
+    background: var(--ebom-surface);
+}
+.ebom-quick-item:hover { border-color: var(--ebom-primary); color: var(--ebom-primary); }
+
+/* ===== 命令面板 ===== */
+.ebom-palette-mask { position: fixed; inset: 0; background: rgba(15, 26, 42, .34); z-index: 80; }
+.ebom-palette {
+    position: fixed;
+    top: 12vh;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 620px;
+    max-width: 94vw;
+    max-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--ebom-surface);
+    border: 1px solid var(--ebom-border);
+    border-radius: 12px;
+    box-shadow: 0 24px 60px rgba(15, 26, 42, .26);
+    z-index: 81;
+    overflow: hidden;
+}
+.ebom-palette-input { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--ebom-border); }
+.ebom-palette-input input { flex: 1; border: 0; outline: 0; font-size: 15px; background: transparent; color: inherit; }
+.ebom-palette-icon { font-size: 11px; color: var(--ebom-muted); border: 1px solid var(--ebom-border); border-radius: 4px; padding: 2px 5px; }
+.ebom-palette-esc { border: 1px solid var(--ebom-border); background: var(--ebom-surface-alt); border-radius: 4px; font-size: 11px; padding: 2px 6px; color: var(--ebom-muted); cursor: pointer; }
+.ebom-palette-body { overflow: auto; padding: 6px; flex: 1; }
+.ebom-palette-group { font-size: 11px; color: var(--ebom-muted); padding: 8px 10px 4px; letter-spacing: .04em; }
+.ebom-palette-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 6px; text-decoration: none; color: inherit; font-size: 13.5px; }
+.ebom-palette-item.is-active, .ebom-palette-item:hover { background: #eef3fd; color: var(--ebom-primary-dark); }
+.ebom-palette-label { display: flex; align-items: center; gap: 8px; }
+.ebom-palette-hint { font-size: 11.5px; color: var(--ebom-muted); }
+.ebom-palette-empty { padding: 22px; text-align: center; color: var(--ebom-muted); font-size: 13px; }
+.ebom-palette-foot { display: flex; justify-content: space-between; border-top: 1px solid var(--ebom-border); padding: 8px 14px; font-size: 11.5px; color: var(--ebom-muted); background: var(--ebom-surface-alt); }
+.ebom-palette-foot a { color: var(--ebom-primary); text-decoration: none; }

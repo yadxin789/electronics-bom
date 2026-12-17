@@ -21,6 +21,15 @@ class MaterialList extends Component
 
     public int $perPage = 20;
 
+    /** 支持从工作台/外链带条件进入：?keyword=&lifecycle=&brand_id=。 */
+    public function mount(): void
+    {
+        $this->keyword = trim((string) request('keyword', $this->keyword));
+        $this->lifecycle = (string) request('lifecycle', $this->lifecycle);
+        $this->brandId = (string) request('brand_id', $this->brandId);
+        $this->categoryId = request('category_id') ? (int) request('category_id') : $this->categoryId;
+    }
+
     public function updatedKeyword(): void
     {
         $this->resetPage();
