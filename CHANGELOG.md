@@ -79,6 +79,24 @@
 - **发布方式定稿**：打 `v0.4.0` tag 并推送；安装改为私有 Git 仓库（VCS）方式，INSTALL 写明 append 仓库、`^0.4` 与 `dev-main` 差异、CI 的 `COMPOSER_AUTH` 只读 token 写法
 - **实测 advisory 阻断范围扩大**：除 `phpspreadsheet` 外，`livewire ^3.0`（3.0.0~3.7.1）全部版本命中 4 条公告，默认策略下任何宿主都无法安装，INSTALL 已按实测改写并给出 `ignore-id` 与 `block false` 两种放行方式。真实 VCS dry-run 已能解析到 `electronics-bom/electronics-bom v0.4.0`
 
+### 安全加固（2026-12-17，第四轮 / 0.4.1）
+
+> 目标是把「上游没有补丁版本」的公告对本包的**实际暴露面**降到最小，而不是等上游。
+
+- **导入路径重写**：`BomImportService::rowsFromFile()` 不再调用 `IOFactory::load()`（自动探测格式 = 公告 `PKSA-8cfg-tzhf-fr83` 的触发点，文件名可控时 SSRF/RCE）。改为：
+  - 扩展名白名单 `.xlsx` / `.csv`，`.xls` / `.ods` 明确拒绝并提示另存
+  - 文件头校验：xlsx 必须 `PK\x03\x04`，csv 不得含 NUL 字节
+  - xlsx 走 `Reader\Xlsx` + `setReadDataOnly(true)` + `setReadEmptyCells(false)`，ODS / XLS / Gnumeric / SpreadsheetML 读取器不再可达
+  - 压缩包结构检查：条目数、解压后累计体积（防解压炸弹）
+  - 体积与行数上限：默认 5 MB / 5000 行，超限整份拒绝（新增 `Exceptions\ImportRejected`）
+  - CSV 自动识别逗号 / 分号 / 制表符分隔并去 UTF-8 BOM
+- **新增配置**：`import.max_bytes` / `max_rows` / `max_uncompressed_bytes` / `max_zip_entries`（对应 `EBOM_IMPORT_MAX_BYTES` 等 env）
+- **界面同步**：`ImportWizard` 上传校验由 20 MB 收到 5 MB，捕获 `ImportRejected` 并把原因直接显示在结果区；JSON 粘贴方式同样按 `max_rows` 限行
+- **INSTALL.md** 补「公告 → 本包暴露面 → 已做缓解 → 剩余风险」对照表，并给出宿主侧 CSP 建议与升级触发条件（`livewire ≥ 3.8.3` / `4.3.4`、`phpspreadsheet ≥ 5.9.1`）
+- 新增 `tests/Feature/ImportHardeningTest.php` 9 用例（BOM 去除、分号分隔、xlsx 正常导入、`.xls` 拒绝、二进制伪装 csv、假 xlsx、体积上限、行数上限、zip 条目上限）
+- 宿主实测：`.xls` 被拒「仅支持 .xlsx 与 .csv 文件…」、正常 csv 解析出 1 行 `PN-1`、条目上限调 1 后 `b.xlsx` 被拒「内部条目过多（2 个，上限 1）」
+- 测试基线：76 tests / 282 assertions 全绿
+
 ---
 
 ## [0.4.0] - 2026-12-16

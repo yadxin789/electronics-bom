@@ -2,6 +2,7 @@
 
 namespace ElectronicsBom\Livewire;
 
+use ElectronicsBom\Exceptions\ImportRejected;
 use ElectronicsBom\Models\BomProject;
 use ElectronicsBom\Services\BomImportService;
 use ElectronicsBom\Support\AuthorizesBomActions;
@@ -31,12 +32,18 @@ class ImportWizard extends Component
             return;
         }
 
-        $this->validate(['file' => 'nullable|file|max:20480']);
+        $this->validate(['file' => 'nullable|file|max:5120']);
 
         $service = app(BomImportService::class);
 
         if ($this->file) {
-            $rows = $service->rowsFromFile($this->file->getRealPath());
+            try {
+                $rows = $service->rowsFromFile($this->file->getRealPath(), $this->file->getClientOriginalName());
+            } catch (ImportRejected $e) {
+                $this->result = ['imported' => 0, 'errors' => [$e->getMessage()]];
+
+                return;
+            }
 
             if ($rows === []) {
                 $this->result = ['imported' => 0, 'errors' => ['未从文件中读取到数据行，请检查首行表头与内容。']];
@@ -48,6 +55,14 @@ class ImportWizard extends Component
 
             if (! is_array($rows)) {
                 $this->result = ['imported' => 0, 'errors' => ['内容必须是 JSON 数组，或选择 Excel/CSV 文件。']];
+
+                return;
+            }
+
+            $maxRows = (int) config('electronics-bom.import.max_rows', 5000);
+
+            if (count($rows) > $maxRows) {
+                $this->result = ['imported' => 0, 'errors' => ["数据行超过上限（{$maxRows} 行），请拆分后分次导入。"]];
 
                 return;
             }

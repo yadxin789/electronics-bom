@@ -76,4 +76,19 @@ return [
     */
     'ecn_auto_log' => env('EBOM_ECN_AUTO_LOG', 'summary'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | 导入文件限制
+    |--------------------------------------------------------------------------
+    | 导入是唯一让宿主接收外部文件的入口，按「只认 xlsx/csv + 体积/行数上限 +
+    | 解压炸弹防护」处理，并且不调用 IOFactory 自动探测格式（自动探测会打开
+    | ODS/XLS/Gnumeric 等 PhpSpreadsheet 读取器，正是安全公告集中命中的位置）。
+    */
+    'import' => [
+        'max_bytes' => (int) env('EBOM_IMPORT_MAX_BYTES', 5242880),        // 5 MB
+        'max_rows' => (int) env('EBOM_IMPORT_MAX_ROWS', 5000),             // 数据行上限
+        'max_uncompressed_bytes' => (int) env('EBOM_IMPORT_MAX_UNZIPPED', 52428800), // xlsx 解压后上限 50 MB
+        'max_zip_entries' => (int) env('EBOM_IMPORT_MAX_ENTRIES', 2000),
+    ],
+
 ];

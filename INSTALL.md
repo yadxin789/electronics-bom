@@ -48,21 +48,39 @@ composer install --no-dev --prefer-dist
 
 GitHub 的细粒度 token 只需该仓库 `Contents: Read` 权限。凭据也可写在部署机 `~/.composer/auth.json`，注意文件权限 600 且不要入库。
 
-> **安全公告拦截（必读，否则装不上）**：Composer 2.7+ 默认按 advisory 阻断安装，本包的依赖树命中的公告目前**没有可用补丁版本**：
+> **安全公告拦截（必读，否则装不上）**：Composer 2.7+ 默认按 advisory 阻断安装。实测 2026-12-17（Composer 2.11.3）：
 >
-> | 包 | 命中情况 | 说明 |
-> |---|---|---|
-> | `livewire/livewire ^3.0` | 3.0.0 ~ 3.7.1 全部命中 4 条（`PKSA-g5js-3ypd-k2kr`、`PKSA-9tny-xycd-bd72`、`PKSA-bgw4-5zmg-2njg`、`PKSA-zng9-t7vy-y8kf`） | 修复只在 4.0（beta），本包尚未适配 |
-> | `phpspreadsheet ^5.0` | 命中 advisory | 需随上游升级 |
+> | 包 | 命中范围（含已发布的最新版） | 影响本包的位置 | 现状 |
+> |---|---|---|---|
+> | `livewire/livewire ^3.0` | 3.0.0-beta.1 ~ 3.8.2、4.0.0-beta.1 ~ 4.3.3（Packagist 当前最新为 3.7.1，几乎全命中） | 全部界面交互 | 上游未发布修复版，只能放行 + 宿主侧加 CSP |
+> | `phpoffice/phpspreadsheet ^5.0` | 4.0.0 ~ 5.9.0（当前最新 5.3.0） | 导出写 xlsx、导入读 xlsx | 上游未发布修复版；本包已按「只读 xlsx / 只写 xlsx」收窄暴露面，见下 |
 >
-> 实测（2026-12-17，Composer 2.11.3）：不放开策略时 `composer require` 会报 `Your requirements could not be resolved ... affected by security advisories`。宿主确认可接受后：
+> 不放开策略时 `composer require` 会报 `Your requirements could not be resolved ... affected by security advisories`。宿主确认可接受后二选一：
 >
 > ```bash
+> # 方式一：整体关闭公告拦截（最省事，风险面最大）
 > composer config policy.advisories.block false
-> composer require electronics-bom/electronics-bom:^0.4
+>
+> # 方式二：只放过这两条链路的公告，其他依赖仍然拦截
+> composer config policy.advisories.ignore-id PKSA-8cfg-tzhf-fr83   # 其余 ID 按提示逐个添加
 > ```
 >
-> 若只想放过本包相关公告、其他依赖仍拦截，用 `composer config policy.advisories.ignore-id <公告 ID>` 逐条添加。**注意这是知情接受风险**：Livewire 3 的公告涉及组件请求校验，若本包部署在公网且面向不受信用户，应先评估。本包适配 Livewire 4 前，该开关需保持关闭。
+> **本包对这两条链路做了什么**（`0.4.1` 起）：
+>
+> - 导入是唯一接收外部文件的入口，已改为「只认 `.xlsx` / `.csv` + 校验文件头 + 不走 `IOFactory::load()` 自动探测」。公告里最严重的一条（`PKSA-8cfg-tzhf-fr83`，`IOFactory::load` 文件名可控导致 SSRF/RCE）不再可达；ODS / XLS / Gnumeric / SpreadsheetML 读取器也全部不再被打开。
+> - 导入额外限制体积、解压后体积、zip 条目数与数据行数（见下表），覆盖 `DoS` 类公告的触发条件。
+> - 导出只写 xlsx，不调用 HTML writer、不读外部图片，`XSS`/`SSRF` 类公告在本包路径上不成立。
+>
+> 剩余风险：`livewire` 的 DOM XSS 公告在客户端触发，包内无法修补。公网部署请在宿主加 `Content-Security-Policy`（禁止 inline script，或至少限制 `script-src`）并只对内部账号开放；上游发布 3.8.3+ / 4.3.4+ 后应立刻升级并移除本包的放行开关。
+>
+> **导入限制可调**（`config/electronics-bom.php`，均有 env 覆盖）：
+>
+> | 配置 | 默认 | 说明 |
+> |---|---|---|
+> | `import.max_bytes` | 5 MB | 单文件体积上限（`EBOM_IMPORT_MAX_BYTES`） |
+> | `import.max_rows` | 5000 | 数据行上限，超出整份拒绝（`EBOM_IMPORT_MAX_ROWS`） |
+> | `import.max_uncompressed_bytes` | 50 MB | xlsx 解压后累计体积上限（`EBOM_IMPORT_MAX_UNZIPPED`） |
+> | `import.max_zip_entries` | 2000 | xlsx 内部条目数上限（`EBOM_IMPORT_MAX_ENTRIES`） |
 
 **本地开发时的替代写法**（不联网、改包即时生效）：
 

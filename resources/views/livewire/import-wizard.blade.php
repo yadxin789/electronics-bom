@@ -9,7 +9,7 @@
 
     <div class="ebom-toolbar">
         <input type="file" wire:model="file" accept=".xlsx,.xls,.csv" />
-        <small>支持 Excel / CSV：首行表头为 位号、料号、名称、封装、数量、品类（或 designators/part_number/name/package/quantity/category_key）</small>
+        <small>支持 .xlsx / .csv（≤ 5 MB，≤ 5000 行；.xls / .ods 请先另存为 .xlsx）：首行表头为 位号、料号、名称、封装、数量、品类（或 designators/part_number/name/package/quantity/category_key）</small>
     </div>
 
     <p>或粘贴 JSON 行数组：</p>
