@@ -1,0 +1,16 @@
+/vendor/
+/node_modules/
+/.phpunit.cache/
+/.phpunit.result.cache
+/build/
+/coverage/
+.DS_Store
+Thumbs.db
+*.log
+.env
+*.sqlite
+*.sqlite3
+.phpunit.cache
+/.composer-home/
+/.tmp/
+/laravel12/

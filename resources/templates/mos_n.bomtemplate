@@ -1,0 +1,14 @@
+{
+  "$schema": "https://example.com/ebom/dsl/template/v1.schema.json",
+  "name": "N沟道功率MOSFET",
+  "categoryKey": "mos_n",
+  "description": "开关电源、储能板常用N沟道MOS",
+  "version": "1.0.0",
+  "fields": [
+    { "fieldId": "vds", "label": "Vds耐压", "type": "number", "unit": "V", "required": true, "min": 0, "max": 2000, "warnLow": 20, "warnHigh": 1500, "hint": "建议工作电压 ≤ Vds/1.5" },
+    { "fieldId": "id", "label": "连续漏极电流Id", "type": "number", "unit": "A", "required": true, "min": 0, "max": 500 },
+    { "fieldId": "rds_on", "label": "导通电阻Rds(on)", "type": "number", "unit": "mΩ", "required": false, "min": 0 },
+    { "fieldId": "temp_grade", "label": "温度等级", "type": "select", "required": false, "enumValues": ["工业级", "AEC-Q100", "商业级"] }
+  ],
+  "meta": { "defaultSupplier": "", "sortOrder": 10 }
+}

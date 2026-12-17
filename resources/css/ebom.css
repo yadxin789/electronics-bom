@@ -1,0 +1,16 @@
+.ebom-app { font-family: system-ui, "Microsoft YaHei", sans-serif; margin: 0; color: #1f2937; background: #f8fafc; }
+.ebom-nav { display: flex; gap: 16px; padding: 12px 24px; background: #0f172a; }
+.ebom-nav a { color: #e2e8f0; text-decoration: none; }
+.ebom-main { padding: 24px; }
+.ebom-card, .ebom-panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+.ebom-toolbar { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+.ebom-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.ebom-table { width: 100%; border-collapse: collapse; }
+.ebom-table th, .ebom-table td { border-bottom: 1px solid #e2e8f0; padding: 6px 8px; text-align: left; font-size: 14px; }
+.ebom-error { color: #b91c1c; }
+.ebom-ok { color: #15803d; }
+.ebom-hint { color: #64748b; font-size: 13px; }
+.ebom-tree-node { padding: 4px 0; }
+.ebom-row { padding: 4px 0; font-size: 14px; }
+button { cursor: pointer; padding: 4px 10px; }
+input, select, textarea { padding: 4px 8px; }

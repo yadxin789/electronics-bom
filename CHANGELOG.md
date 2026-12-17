@@ -1,0 +1,103 @@
+# Changelog
+
+本文件记录 Electronics BOM 的所有重要变更。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
+
+> **说明**：Composer 包尚未发布到 Packagist/私有仓库。包名 `electronics-bom/electronics-bom`；`0.2.0` ~ `0.4.0` 为文档基线版本，记录形态变更、边界定稿与功能补全；本地 path 仓库安装已完成验证。
+
+---
+
+## [Unreleased]
+
+### 已实现
+
+- 包代码基线：ServiceProvider 自动发现、`ebom:install` / `ebom:uninstall` / `ebom:dsl:validate` 命令
+- 15 张迁移与领域模型、DSL 模板加载/校验、动态表单、用户模板覆盖内置模板
+- 核心服务：阶梯价匹配、数量/成本计算、层级上卷、位号校验、校验和、健康检查、快照归档、反查、版本对比、ECN、同步、查重
+- Livewire + Blade 界面：工程列表与状态标识、多级 BOM 结构树、品类树、替代料组、阶梯报价、ECN 面板、规格书/附件、健康检查、对比、反查、导入导出
+- Excel / PDF / zip 三类文件导出（PhpSpreadsheet + TCPDF + ZipArchive），导出面板提供四个下载按钮
+- 宿主集成：认证与 Gate/Policy 复用、事件载荷契约、审批回推契约、服务端许可守卫、六项功能开关门控
+
+### 验证状态（2026-12-16）
+
+- `php -l` 全量通过；PHPUnit 12.5.50 全量执行通过：48 tests / 179 assertions
+- 复制的干净 Laravel 12 宿主完成 `require → ebom:install → /bom 访问 → Excel/PDF/zip 导出 → ebom:uninstall → composer remove` 闭环，无 DB/文件/路由残留
+- 三类导出文件在宿主真实生成并读回验证：xlsx 可由 PhpSpreadsheet 打开（中文表头正常）、PDF 结构完整（`%PDF-1.7` / `%%EOF`）、zip 可由 ZipArchive 打开且含 `bom.json`
+- 50 并发实测：250 请求错误率 0%、无崩溃、队列无积压；P95=5650.7ms 未达 <1000ms（`artisan serve` 单进程限制，待 PHP-FPM/Nginx 复测，详见 DEV-CHECKLIST 附录 B）
+- 旧产品名 PowerBOM 已从文档与代码提示中全部清除（含需求文档重命名）
+- Packagist/私有仓库发布、`v0.4.0` tag、第三方按 INSTALL 安装与角色签收待完成
+
+---
+
+## [0.4.0] - 2026-12-16
+
+### Added
+
+- `ElectronicsBOM-REQUIREMENTS.md`：对标 InvenTree / ERPNext 等开源方案，新增 FR-BOM-14~17（制造商/MPN 与供应商/SPN、条目高级属性与数量计算、BOM 校验和与健康检查、生效区间/版本锁定与 ECN 影响评估）
+- 通用附件（图纸/认证/测试报告）随物料或工程归档；P1 候选清单（变体继承、IPN 自动生成、条码标签、分销商 API、自定义字段/打印模板/多语言）
+- `DEV-CHECKLIST.md`：新增 BOM-58~70、E2E-13~14、RED-18；G-12 完备性范围扩至 BOM-70
+
+### Changed
+
+- **命名统一**：Artisan 命令统一为 `ebom:*`，配置为 `config/electronics-bom.php`，发布 tag 为 `ebom-*`，环境变量为 `EBOM_*`；Storage 磁盘/目录统一为 `ebom` / `electronics-bom/specs`
+- 需求文档升 v0.4、验收清单升 v1.2；安装/升级文档同步更新命令、配置路径与迁移影响
+
+### Removed
+
+- 变体/BOM 继承、IPN 自动生成、条码标签、分销商 API 导入、自定义字段/打印模板/多语言——列为 P1 或宿主能力，不进 P0
+
+---
+
+## [0.3.0] - 2026-12-16
+
+### Added
+
+- `ElectronicsBOM-REQUIREMENTS.md`：新增「功能边界与集成契约」章节，明确包内 / 宿主 / 接口 / P1 四分边界
+- 需求 FR-BOM-13「多级 BOM 结构」；FR-BOM-01/03/04/05/06/08/09/11 补齐状态机、位号校验、替代条件与优先级、层级成本上卷、ECN 审批生效、轻量主数据、反查与版本对比
+- `DEV-CHECKLIST.md`：新增 BOM-43~57 完备性验收、INT-11~15 接口契约验收、RED-14~17 边界红线、G-12 完备性门禁
+
+### Changed
+
+- Composer 包名确定为 `electronics-bom/electronics-bom`（旧命名已全部移除）
+- 需求文档升 v0.3、验收清单升 v1.1；命令前缀在 0.4.0 统一为 `ebom:*`
+- `README.md` 增补功能边界矩阵与集成契约，`INSTALL.md` 补充入站/出站契约，`UPGRADE.md` 增加 0.3.0 迁移影响说明
+
+### Removed
+
+- 企业级物料/供应商主数据治理、内置工作流引擎、跨工程子模块复用、替代料自动选型、汇率自动更新——明确划为宿主职责或 P1，不进 P0
+
+---
+
+## [0.2.0] - 2026-12-16
+
+### Added
+
+- `README.md`：包总览、功能、环境要求、配置与功能开关、命令、DSL 速览、文档索引
+- `INSTALL.md`：Laravel 12 宿主集成、安装验证、卸载与常见问题
+- `UPGRADE.md`：升级步骤、已发布资源处理、破坏性变更与回滚
+- `DEV-CHECKLIST.md`：新增 INT（宿主集成）、PKG（装卸与开关）、REL（发版文档）验收系列；附录 B 改为负载测试记录
+- `ElectronicsBOM-REQUIREMENTS.md`：新增形态变更说明、ERP/MES/PM 宿主边界、Livewire + Blade UI 结构、功能开关、服务端许可
+
+### Changed
+
+- 产品定位：由「电源行业研发 BOM 桌面工具（Qt）」改为「电子产品 BOM 管理 Laravel 12 扩展包」
+- 交付形态：Qt 静态 exe / 绿色包 → Composer 包；本地 SQLite → 宿主数据库迁移
+- UI：Qt Widgets → Livewire + Blade，路由挂到宿主应用
+- 文件存储：本地固定路径 → Laravel Storage disk + Web 预览
+- 授权：启动校验 + 离线缓存 7 天 → 服务端许可（按宿主实例 / 站点）
+- 验收编号：`C / INS / SIM / BOM / E2E / PKG / RED` → `DSL / BOM / INT / PKG / E2E / RED / REL / T / BL`
+- 发布门槛：72h 浸泡测试 → 50 并发负载测试；新增安装卸载闭环与功能开关门禁
+
+### Removed
+
+- BMS-Inspector / BMS-Simulator 双产品线相关需求与验收项（串口、协议 DSL、CRC 校验、实时曲线、虚拟串口、真实硬件联调等）
+- 多租户 / 多组织权限、自建用户体系、运行时热插拔等包层面不实现项（改由宿主系统或配置开关处理）
+
+---
+
+## [0.1.0] - 文档阶段（桌面需求，未发布）
+
+- 初始需求文档：电源行业研发 BOM、替代料、阶梯报价与成本核算、ECN、规格书归档
+- 物料模板 DSL（`.bomtemplate`）v0.1 规范
+- 原 DEV-CHECKLIST：BMS 双产品线 + Electronics BOM 统一验收口径
+
+> 该阶段无 Composer 包，无法升级至 0.2.0；需按 `INSTALL.md` 全新安装。

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://example.com/ebom/dsl/template/v1.schema.json",
+  "name": "二极管",
+  "categoryKey": "diode",
+  "description": "整流/续流/肖特基二极管",
+  "version": "1.0.0",
+  "fields": [
+    { "fieldId": "vr", "label": "反向耐压Vr", "type": "number", "unit": "V", "required": true, "min": 0, "max": 2000, "warnLow": 20, "warnHigh": 1200 },
+    { "fieldId": "if", "label": "平均整流电流If", "type": "number", "unit": "A", "required": true, "min": 0 },
+    { "fieldId": "vf", "label": "正向压降Vf", "type": "number", "unit": "V", "required": false, "min": 0, "max": 5 },
+    { "fieldId": "type", "label": "类型", "type": "select", "required": true, "enumValues": ["肖特基", "快恢复", "整流", "TVS"] }
+  ],
+  "meta": { "defaultSupplier": "", "sortOrder": 50 }
+}

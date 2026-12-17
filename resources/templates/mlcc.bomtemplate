@@ -1,0 +1,15 @@
+{
+  "$schema": "https://example.com/ebom/dsl/template/v1.schema.json",
+  "name": "MLCC 多层陶瓷电容",
+  "categoryKey": "mlcc",
+  "description": "电源滤波、去耦用 MLCC",
+  "version": "1.0.0",
+  "fields": [
+    { "fieldId": "capacitance", "label": "容值", "type": "number", "unit": "μF", "required": true, "min": 0 },
+    { "fieldId": "voltage", "label": "额定电压", "type": "number", "unit": "V", "required": true, "min": 0, "max": 1000, "warnLow": 6.3, "warnHigh": 630, "hint": "工作电压建议保留 1.5 倍余量" },
+    { "fieldId": "dielectric", "label": "介质", "type": "select", "required": true, "enumValues": ["X7R", "X5R", "C0G", "Y5V"] },
+    { "fieldId": "package", "label": "封装", "type": "text", "required": true, "hint": "如 0603 / 0805" },
+    { "fieldId": "temp_grade", "label": "温度等级", "type": "select", "required": false, "enumValues": ["工业级", "车规级", "商业级"] }
+  ],
+  "meta": { "defaultSupplier": "", "sortOrder": 20 }
+}

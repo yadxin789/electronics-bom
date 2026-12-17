@@ -1,0 +1,15 @@
+{
+  "$schema": "https://example.com/ebom/dsl/template/v1.schema.json",
+  "name": "电解电容",
+  "categoryKey": "ecap",
+  "description": "电源输入/输出滤波电解电容",
+  "version": "1.0.0",
+  "fields": [
+    { "fieldId": "capacitance", "label": "容值", "type": "number", "unit": "μF", "required": true, "min": 0 },
+    { "fieldId": "voltage", "label": "额定电压", "type": "number", "unit": "V", "required": true, "min": 0, "max": 500, "warnLow": 6.3, "warnHigh": 450 },
+    { "fieldId": "ripple_current", "label": "纹波电流", "type": "number", "unit": "mA", "required": false, "min": 0 },
+    { "fieldId": "life_hours", "label": "寿命", "type": "number", "unit": "h", "required": false, "min": 0 },
+    { "fieldId": "temp_grade", "label": "温度等级", "type": "select", "required": false, "enumValues": ["85℃", "105℃", "125℃"] }
+  ],
+  "meta": { "defaultSupplier": "", "sortOrder": 30 }
+}

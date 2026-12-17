@@ -1,0 +1,15 @@
+{
+  "$schema": "https://example.com/ebom/dsl/template/v1.schema.json",
+  "name": "功率电感",
+  "categoryKey": "inductor",
+  "description": "DC-DC 功率电感",
+  "version": "1.0.0",
+  "fields": [
+    { "fieldId": "inductance", "label": "感值", "type": "number", "unit": "μH", "required": true, "min": 0 },
+    { "fieldId": "isat", "label": "饱和电流", "type": "number", "unit": "A", "required": true, "min": 0, "warnLow": 0.1, "warnHigh": 100 },
+    { "fieldId": "dcr", "label": "直流电阻", "type": "number", "unit": "mΩ", "required": false, "min": 0 },
+    { "fieldId": "package", "label": "封装", "type": "text", "required": true },
+    { "fieldId": "shielded", "label": "屏蔽", "type": "select", "required": false, "enumValues": ["屏蔽", "非屏蔽"] }
+  ],
+  "meta": { "defaultSupplier": "", "sortOrder": 40 }
+}

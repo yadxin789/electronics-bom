@@ -1,0 +1,50 @@
+{
+    "name": "electronics-bom/electronics-bom",
+    "description": "Electronics BOM management package for Laravel 12 (ERP/MES/PM ready)",
+    "type": "library",
+    "license": "proprietary",
+    "keywords": ["bom", "electronics", "laravel", "erp", "mes"],
+    "require": {
+        "php": "^8.2",
+        "illuminate/console": "^12.0",
+        "illuminate/database": "^12.0",
+        "illuminate/filesystem": "^12.0",
+        "illuminate/support": "^12.0",
+        "illuminate/validation": "^12.0",
+        "illuminate/view": "^12.0",
+        "livewire/livewire": "^3.0",
+        "phpoffice/phpspreadsheet": "^5.0",
+        "tecnickcom/tcpdf": "^6.10"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^10.0",
+        "phpunit/phpunit": "^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "ElectronicsBom\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "ElectronicsBom\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "ElectronicsBom\\ElectronicsBomServiceProvider",
+                "ElectronicsBom\\Providers\\AuthServiceProvider"
+            ]
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "lint": "find src -name '*.php' -print0 | xargs -0 -n1 php -l"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

@@ -1,0 +1,179 @@
+<?php
+
+namespace ElectronicsBom;
+
+use ElectronicsBom\Console\InstallCommand;
+use ElectronicsBom\Console\UninstallCommand;
+use ElectronicsBom\Console\ValidateTemplateCommand;
+use ElectronicsBom\Models\AlternateGroup;
+use ElectronicsBom\Models\AlternateItem;
+use ElectronicsBom\Models\Attachment;
+use ElectronicsBom\Models\BomItem;
+use ElectronicsBom\Models\BomProject;
+use ElectronicsBom\Models\QuoteTier;
+use ElectronicsBom\Livewire\AlternatePanel;
+use ElectronicsBom\Livewire\AttachmentPanel;
+use ElectronicsBom\Livewire\BomCompare;
+use ElectronicsBom\Livewire\BomTree;
+use ElectronicsBom\Livewire\CategoryTree;
+use ElectronicsBom\Livewire\EcnTimeline;
+use ElectronicsBom\Livewire\ExportPanel;
+use ElectronicsBom\Livewire\HealthPanel;
+use ElectronicsBom\Livewire\ImportWizard;
+use ElectronicsBom\Livewire\ItemEditor;
+use ElectronicsBom\Livewire\ItemTable;
+use ElectronicsBom\Livewire\ProjectEditor;
+use ElectronicsBom\Livewire\ProjectList;
+use ElectronicsBom\Livewire\QuotePanel;
+use ElectronicsBom\Livewire\WhereUsed;
+use ElectronicsBom\Observers\BomObserver;
+use ElectronicsBom\Support\FeatureGate;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
+
+class ElectronicsBomServiceProvider extends ServiceProvider
+{
+    /**
+     * 注册包服务：合并配置（命令与发布在 boot 中处理）。
+     */
+    public function register(): void
+    {
+        $this->mergeConfigFrom(
+            __DIR__.'/../config/electronics-bom.php',
+            'electronics-bom'
+        );
+    }
+
+    /**
+     * 引导包：发布资源、加载迁移/路由/视图/翻译、注册命令与默认权限。
+     */
+    public function boot(): void
+    {
+        $this->publishResources();
+
+        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+        $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'electronics-bom');
+        $this->loadTranslationsFrom(__DIR__.'/../lang', 'electronics-bom');
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                InstallCommand::class,
+                UninstallCommand::class,
+                ValidateTemplateCommand::class,
+            ]);
+        }
+
+        $this->defineDefaultGates();
+        $this->registerObservers();
+        $this->registerLivewireComponents();
+    }
+
+    /**
+     * 注册 Livewire 组件别名，关闭的功能不注册组件（D19/G12）。
+     */
+    protected function registerLivewireComponents(): void
+    {
+        $features = app(FeatureGate::class);
+
+        Livewire::component('ebom-project-list', ProjectList::class);
+        Livewire::component('ebom-project-editor', ProjectEditor::class);
+        Livewire::component('ebom-bom-tree', BomTree::class);
+        Livewire::component('ebom-item-table', ItemTable::class);
+        Livewire::component('ebom-item-editor', ItemEditor::class);
+        Livewire::component('ebom-health-panel', HealthPanel::class);
+        Livewire::component('ebom-compare', BomCompare::class);
+        Livewire::component('ebom-where-used', WhereUsed::class);
+
+        if ($features->enabled('material_library')) {
+            Livewire::component('ebom-category-tree', CategoryTree::class);
+            Livewire::component('ebom-import', ImportWizard::class);
+        }
+
+        if ($features->enabled('alternates')) {
+            Livewire::component('ebom-alternate-panel', AlternatePanel::class);
+        }
+
+        if ($features->enabled('quotes')) {
+            Livewire::component('ebom-quote-panel', QuotePanel::class);
+        }
+
+        if ($features->enabled('ecn')) {
+            Livewire::component('ebom-ecn-timeline', EcnTimeline::class);
+        }
+
+        if ($features->enabled('specs')) {
+            Livewire::component('ebom-attachment-panel', AttachmentPanel::class);
+        }
+
+        if ($features->enabled('excel_export')) {
+            Livewire::component('ebom-export', ExportPanel::class);
+        }
+    }
+
+    /**
+     * 注册模型观察者：BOM 变更自动生成 ECN（B23）。
+     */
+    protected function registerObservers(): void
+    {
+        foreach ([
+            BomProject::class,
+            BomItem::class,
+            AlternateGroup::class,
+            AlternateItem::class,
+            QuoteTier::class,
+            Attachment::class,
+        ] as $model) {
+            $model::observe(BomObserver::class);
+        }
+    }
+
+    /**
+     * 发布可覆盖资源到宿主应用。
+     */
+    protected function publishResources(): void
+    {
+        if (! $this->app->runningInConsole()) {
+            return;
+        }
+
+        $this->publishes([
+            __DIR__.'/../config/electronics-bom.php' => $this->app->configPath('electronics-bom.php'),
+        ], 'ebom-config');
+
+        $this->publishes([
+            __DIR__.'/../resources/templates' => $this->app->resourcePath('templates/electronics-bom'),
+        ], 'ebom-templates');
+
+        $this->publishes([
+            __DIR__.'/../resources/views' => $this->app->resourcePath('views/vendor/electronics-bom'),
+        ], 'ebom-views');
+
+        $this->publishes([
+            __DIR__.'/../resources/css' => $this->app->publicPath('vendor/electronics-bom/css'),
+            __DIR__.'/../resources/js' => $this->app->publicPath('vendor/electronics-bom/js'),
+        ], 'ebom-assets');
+
+        $this->publishes([
+            __DIR__.'/../lang' => $this->app->langPath('vendor/electronics-bom'),
+        ], 'ebom-translations');
+    }
+
+    /**
+     * 默认权限：仅要求已登录用户；宿主可在自身 AuthServiceProvider 中覆盖。
+     */
+    protected function defineDefaultGates(): void
+    {
+        foreach ([
+            'bom.view',
+            'bom.create',
+            'bom.edit',
+            'bom.delete',
+            'bom.snapshot',
+            'bom.export',
+        ] as $ability) {
+            Gate::define($ability, fn ($user): bool => $user !== null);
+        }
+    }
+}
