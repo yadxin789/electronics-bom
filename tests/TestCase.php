@@ -54,6 +54,8 @@ abstract class TestCase extends Orchestra
     {
         parent::setUp();
 
+        \ElectronicsBom\Observers\BomObserver::resetBuffer();
+
         \Illuminate\Support\Facades\Artisan::call('vendor:publish', ['--tag' => 'ebom-views', '--force' => true]);
         \Illuminate\Support\Facades\Artisan::call('view:clear');
     }

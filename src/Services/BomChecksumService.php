@@ -22,6 +22,13 @@ class BomChecksumService
             'rounding_multiple' => $item->rounding_multiple,
             'piece_count' => $item->piece_count,
             'flags' => $item->flags,
+            'unit' => $item->unit,
+            'unit_price' => $item->unit_price,
+            'supplier_id' => $item->supplier_id,
+            'supplier_part_id' => $item->supplier_part_id,
+            'assembly_method' => $item->assembly_method,
+            'is_critical' => (bool) $item->is_critical,
+            'notes' => $item->notes,
         ])->all();
 
         return hash('sha256', json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));

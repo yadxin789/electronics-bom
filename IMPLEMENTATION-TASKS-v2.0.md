@@ -16,9 +16,12 @@
 | M1-3 服务层 | T117–T124 | ✅ | 分类种子（6 大类 / 38 中类 / 115 小类 = 159 节点）、编码生成、物料写入、搜索 |
 | M1-4 界面层 | T125–T139 | ✅ | 路由 7 条 + 布局 + 列表/表单/详情/分类/编码/搜索 6 页 + 分页组件 + CSS v2；T136 供应商页、T137 品牌/制造商页、T139 Excel 导入 → 顺延 M2 |
 | M1-5 测试 | T140–T145 | ✅ | 13 个新用例（`MaterialWorkbenchTest`）；全量 89 tests / 339 assertions 全绿；宿主 6 个页面 HTTP 200 冒烟通过 |
-| M2–M6 | T201–T612 | ⬜ | 未开始 |
+| M2 BOM 编辑器 | T201–T218 | ✅ 主体 | 迁移/模型/行服务/三区编辑器/26 列可配置/行内编辑/扫码添加/批量/汇总/校验/成本三口径/CSV 导出/工程列表改版 已完成；**T213 拖拽、T216 500 行压测 未做**（移动改用上移/下移/降级/升级按钮） |
+| M3–M6 | T301–T612 | ⬜ | 未开始 |
 
 > 2026-12-17 回填：M1 全部完成。宿主 `laravel12` 已执行 8 个迁移、`vendor:publish`（views/assets）、`ebom:seed-categories`（新增 159 节点），管理员 `admin@admin.com / 123456` 已就绪。
+>
+> 2026-12-17 回填（M2）：新增 `2026_12_18_000009_add_editor_fields_to_bom_items`；`BomRowsService`（重排/批量/增删移层/校验/成本）；`ProjectEditor` 重写为三区编辑器；`ProjectList` 改版。全量 101 tests / 382 assertions 全绿；宿主 `/bom`、`/bom/projects/2`（50 行）、`/bom/projects/3` 均 200。
 
 ---
 

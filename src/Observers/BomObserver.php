@@ -109,6 +109,15 @@ class BomObserver
         $this->buffer($projectId, $changeType, $content);
     }
 
+    /**
+     * 清空合并缓冲（测试隔离用）。
+     */
+    public static function resetBuffer(): void
+    {
+        self::$buffer = [];
+        self::$flushRegistered = false;
+    }
+
     protected function buffer(int $projectId, string $changeType, string $content): void
     {
         $key = $projectId.'|'.$changeType;
