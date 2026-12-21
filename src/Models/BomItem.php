@@ -122,11 +122,13 @@ class BomItem extends BaseModel
         return match ($key) {
             'part_number' => $this->material?->display_part_number,
             'name' => $attrs['name'] ?? $this->material?->name,
+            // material 同时是关联方法名，取属性会拿到模型对象，这里只取子表字段值
+            'material' => $attrs['material'] ?? null,
             'value' => $this->value ?: ($attrs['value'] ?? $this->material?->name),
             'footprint' => $this->footprint ?: ($attrs['footprint'] ?? $this->material?->package),
             'spec' => $this->spec ?: ($attrs['spec'] ?? $this->material?->spec_text),
             'datasheet' => $this->datasheet ?: ($attrs['datasheet'] ?? null),
-            'device_type' => $this->device_type ?: ($attrs['device_type'] ?? $this->material?->category?->name),
+            'device_type' => $this->device_type ?: ($attrs['device_type'] ?? null),
             'library_ref' => $this->library_ref ?: ($attrs['library_ref'] ?? null),
             'sheet_name' => $this->sheet_name ?: ($attrs['sheet_name'] ?? null),
             'side' => $this->side ?: ($attrs['side'] ?? null),

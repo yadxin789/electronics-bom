@@ -6,6 +6,23 @@
 
 ---
 
+## [2.3.1] - 2026-12-21
+
+### 修复：真实软件导出文件的端到端导入
+
+- Altium Designer 导出的 BOM 常用带序号后缀的列名（`Manufacturer Part Number 1` / `Supplier Part Number 1` / `Supplier Price 1`），此前这三列识别不了、MPN 与供应商料号整列丢失；已补充别名，实测整表零未映射列
+- SolidWorks 导出的 BOM 用 `ITEM NO.` 作为项次列，此前被误判成 PTC Creo；已补识别特征，SolidWorks 档案得分正确，`BOUNDING BOX` 也能对上「外形尺寸」
+- 结构设计软件的零件清单常只有描述、没有名称列，此前会建出「未命名物料」；现在名称依次退回描述、零件号
+- `BomItem::columnValue('material')` 取到了物料关联模型对象，导致塑胶/五金的「材料/材质」列不显示；改为只取子表字段值
+- 电子料「器件类型」在源文件没有该列时不再拿物料分类名冒充，直接留空
+
+### 验证
+
+- 新增 `tests/Feature/RealExportImportTest.php`（Altium 带序号列、SolidWorks 无名称列、无器件类型三个用例）
+- `php vendor\bin\phpunit`：159 tests / 714 assertions 全绿
+
+---
+
 ## [2.3.0] - 2026-12-21
 
 ### 新增：六表现象级演示数据

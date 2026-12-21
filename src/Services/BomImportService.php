@@ -577,11 +577,17 @@ class BomImportService
 
             $designatorRaw = $get('designator');
             $value = $get('value');
-            $name = $get('name') !== '' ? $get('name') : $value;
             $footprint = $get('footprint');
             $spec = $get('spec');
             $partNumber = $get('part_number');
             $mpn = $get('mpn');
+            $name = $get('name') !== '' ? $get('name') : $value;
+
+            // 结构设计软件的零件清单常只导出「描述」而没有名称列，
+            // 名称依次退回描述、零件号，避免建出一堆「未命名物料」。
+            if ($name === '' && $family === EdaBomProfiles::FAMILY_CAD) {
+                $name = $spec !== '' ? $spec : $partNumber;
+            }
 
             if ($designatorRaw === '' && $name === '' && $partNumber === '' && $mpn === '' && $get('material') === '') {
                 continue;

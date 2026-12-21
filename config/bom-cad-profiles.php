@@ -21,6 +21,7 @@ return [
         'label' => 'SolidWorks',
         'signature' => [
             'itemnumber' => 3,
+            'itemno' => 3,
             'mass' => 1,
             'partnumber' => 1,
             'description' => 1,
