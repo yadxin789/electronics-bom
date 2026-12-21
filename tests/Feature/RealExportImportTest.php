@@ -151,17 +151,20 @@ class RealExportImportTest extends TestCase
             'ITEM NO.,PART NUMBER,DESCRIPTION,QTY.,MATERIAL,FINISH',
             '1,PL-PSU120-01,上壳 黑色磨砂 含 4 个卡扣位,1,PC+ABS,晒纹',
             '2,PL-PSU120-05,脚垫 黑色硅胶,4,TPU,无',
+            '3,PL-PSU120-99,待定结构件,1,PC,无',
         ]);
 
         $path = $this->csv($csv);
         $preview = app(BomImportService::class)->previewEdaFile($path, '结构件.csv', 'auto', 'plastic');
         @unlink($path);
 
-        $this->assertCount(2, $preview['rows']);
+        $this->assertCount(3, $preview['rows']);
         $this->assertSame(0, $preview['rows'][0]['index']);
         $this->assertSame(2, $preview['rows'][0]['line']);
-        $this->assertNull($preview['rows'][0]['guess'], '结构件没有关键词规则时应标为未识别');
-        $this->assertSame('PL-PSU120-05', $preview['rows'][1]['part_number']);
+        $this->assertSame('PL/01/01', $preview['rows'][0]['guess'], '上壳应自动归到面壳');
+        $this->assertSame('PL/06/03', $preview['rows'][1]['guess'], '脚垫应自动归到胶垫/胶塞');
+        $this->assertNull($preview['rows'][2]['guess'], '描述里没有部位词时应标为未识别');
+        $this->assertSame('PL-PSU120-99', $preview['rows'][2]['part_number']);
 
         $altium = $this->csv(implode("\n", [
             'Comment,Description,Designator,Footprint,Quantity',
@@ -174,6 +177,34 @@ class RealExportImportTest extends TestCase
 
         $this->assertSame('EL/06/01', $electronic['rows'][0]['guess']);
         $this->assertSame('EL/02/01', $electronic['rows'][1]['guess']);
+    }
+
+    public function test_plastic_rows_are_classified_without_manual_selection(): void
+    {
+        $project = $this->project('塑胶自动归类');
+
+        $csv = implode("\n", [
+            'ITEM NO.,PART NUMBER,DESCRIPTION,QTY.,MATERIAL,FINISH',
+            '1,PL-PSU120-01,上壳 黑色磨砂 含 4 个卡扣位,1,PC+ABS,晒纹',
+            '2,PL-PSU120-02,下壳 黑色磨砂 含散热窗,1,PC+ABS,晒纹',
+            '3,PL-PSU120-03,电源按键 白色高光,1,ABS,高光',
+            '4,PL-PSU120-04,导光柱 透明 PC,1,PMMA,高光',
+        ]);
+
+        $path = $this->csv($csv);
+        app(BomImportService::class)->importEdaFile($project, $path, '结构件.csv', 'auto', 'plastic');
+        @unlink($path);
+
+        $paths = BomItem::query()
+            ->where('project_id', $project->id)
+            ->with('material.category')
+            ->get()
+            ->map(fn (BomItem $item): string => (string) $item->material->category->path)
+            ->sort()
+            ->values()
+            ->all();
+
+        $this->assertSame(['PL/01/01', 'PL/02/02', 'PL/03/01', 'PL/05/02'], $paths);
     }
 
     public function test_manual_category_overrides_win_over_auto_guess(): void

@@ -50,7 +50,7 @@ class MaterialClassifierTest extends TestCase
     public function test_unknown_text_falls_back_to_null(): void
     {
         $this->assertNull(MaterialClassifier::classify('electronic', ['XYZ-123', '', '']));
-        $this->assertNull(MaterialClassifier::classify('plastic', ['上壳', '黑色磨砂']));
+        $this->assertNull(MaterialClassifier::classify('plastic', ['MISC-001', '待定结构件']));
     }
 
     public function test_hardware_fasteners_and_heatsinks_are_classified(): void
@@ -59,5 +59,73 @@ class MaterialClassifierTest extends TestCase
         $this->assertSame('HW/03/03', MaterialClassifier::classify('hardware', ['M3 六角螺母']));
         $this->assertSame('HW/02/01', MaterialClassifier::classify('hardware', ['铝挤散热器 60x40']));
         $this->assertSame('HW/05/02', MaterialClassifier::classify('hardware', ['接地弹片']));
+        $this->assertSame('HW/02/03', MaterialClassifier::classify('hardware', ['导热硅胶垫 30x30x2']));
+        $this->assertSame('HW/04/01', MaterialClassifier::classify('hardware', ['M3 六角铜柱 10mm']));
+        $this->assertSame('HW/01/02', MaterialClassifier::classify('hardware', ['底盖 SPCC 1.0mm']));
+        $this->assertSame('HW/06', MaterialClassifier::classify('hardware', ['不锈钢装饰圈']));
+    }
+
+    /**
+     * 结构设计软件的描述写法：部位词 + 颜色 + 表面处理 + 特征。
+     *
+     * @return array<string, array{0: string, 1: string, 2: string}>
+     */
+    public static function cadSamples(): array
+    {
+        return [
+            '上壳' => ['plastic', '上壳 黑色磨砂 含 4 个卡扣位', 'PL/01/01'],
+            '下壳当底壳' => ['plastic', '下壳 黑色磨砂 含散热窗', 'PL/02/02'],
+            '后盖' => ['plastic', '后盖 白色 ABS', 'PL/02/01'],
+            '中框' => ['plastic', '中框 铝合金包边', 'PL/01/03'],
+            '电源按键' => ['plastic', '电源按键 白色高光', 'PL/03/01'],
+            '组合键' => ['plastic', '按键组 五键', 'PL/03/02'],
+            '导光柱' => ['plastic', '导光柱 透明 PC', 'PL/05/02'],
+            '镜片' => ['plastic', '镜片 透明 PMMA', 'PL/05/01'],
+            '胶塞' => ['plastic', '胶塞 黑色 TPE', 'PL/06/03'],
+            '卡扣' => ['plastic', '卡扣 白色 POM 弹臂 4mm', 'PL/04/03'],
+            '英文上壳' => ['plastic', 'Upper housing, black matte, 4 clips', 'PL/01/01'],
+            '英文底壳' => ['plastic', 'Bottom cover, black, ventilation slots', 'PL/02/02'],
+            '英文导光' => ['plastic', 'Light guide, transparent PC', 'PL/05/02'],
+            'PCBA' => ['assembly', '主控 PCBA PSU120-MB-V1.2', 'AS/01/01'],
+            '线束' => ['assembly', '输出线束 DC5521-1M', 'AS/03/01'],
+            '锡膏' => ['auxiliary', '无铅锡膏 SAC305 500g', 'AX/01/01'],
+            '扎带' => ['auxiliary', '尼龙扎带 2.5x100mm', 'AX/05/01'],
+            '导热硅脂' => ['auxiliary', '导热硅脂 1.5W/m·K', 'AX/02/02'],
+            '珍珠棉' => ['packaging', '珍珠棉内衬 110x60x35mm', 'PK/04/02'],
+            'PE 袋' => ['packaging', 'PE 袋 150x220mm', 'PK/06/01'],
+            '说明书' => ['packaging', '说明书 A5 双面彩印 4 页', 'PK/02/01'],
+            '外箱' => ['packaging', '外箱 400x300x250mm 五层瓦楞', 'PK/05/01'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('cadSamples')]
+    public function test_structural_and_other_categories_are_classified(string $category, string $text, string $expected): void
+    {
+        $this->assertSame($expected, MaterialClassifier::classify($category, [$text]));
+    }
+
+    public function test_demo_catalog_is_fully_classified(): void
+    {
+        $total = 0;
+        $unmatched = [];
+
+        foreach (\ElectronicsBom\Support\DemoBomCatalog::all() as $category => $rows) {
+            foreach ($rows as $row) {
+                $total++;
+                $guess = MaterialClassifier::classify($category, [
+                    (string) ($row['name'] ?? ''),
+                    (string) ($row['spec'] ?? ''),
+                    (string) ($row['footprint'] ?? ''),
+                    (string) ($row['mpn'] ?? ''),
+                ]);
+
+                if ($guess === null) {
+                    $unmatched[] = $category.':'.$row['name'];
+                }
+            }
+        }
+
+        $this->assertSame([], $unmatched, '演示数据的 44 行应全部能自动归类');
+        $this->assertSame(44, $total);
     }
 }

@@ -34,7 +34,7 @@ class ImportManualCategoryTest extends TestCase
 
         $csv = $this->csv(implode("\n", [
             'ITEM NO.,PART NUMBER,DESCRIPTION,QTY.,MATERIAL,FINISH',
-            '1,PL-PSU120-01,上壳 黑色磨砂 含 4 个卡扣位,1,PC+ABS,晒纹',
+            '1,PL-PSU120-99,待定结构件,1,PC+ABS,晒纹',
         ]));
 
         $preview = app(BomImportService::class)->previewEdaFile($csv, '结构件.csv', 'auto', 'plastic');
@@ -46,7 +46,7 @@ class ImportManualCategoryTest extends TestCase
             ->set('preview', $preview)
             ->assertSee('没能自动归类')
             ->assertSee('未识别')
-            ->assertSee('PL-PSU120-01')
+            ->assertSee('PL-PSU120-99')
             ->assertSee('面壳');
     }
 

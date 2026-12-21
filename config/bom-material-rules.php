@@ -59,10 +59,98 @@ return [
         ['path' => 'HW/03/02', 'patterns' => ['自攻螺丝', '自攻']],
         ['path' => 'HW/03/01', 'patterns' => ['螺丝', '螺钉', 'screw', '螺栓']],
         ['path' => 'HW/02/01', 'patterns' => ['散热器', '铝挤', 'heatsink', 'heat sink']],
-        ['path' => 'HW/02/02', 'patterns' => ['散热片']],
-        ['path' => 'HW/02/03', 'patterns' => ['导热垫', '导热硅胶垫']],
+        ['path' => 'HW/02/02', 'patterns' => ['散热片', '散热板']],
+        ['path' => 'HW/02/03', 'patterns' => ['导热垫', '导热硅胶垫', '硅胶垫', 'thermal pad', 'gap pad']],
         ['path' => 'HW/04/01', 'patterns' => ['铜柱']],
-        ['path' => 'HW/04/02', 'patterns' => ['支柱', '隔离柱']],
+        ['path' => 'HW/04/02', 'patterns' => ['支柱', '隔离柱', '六角柱', 'standoff']],
+        ['path' => 'HW/01/01', 'patterns' => ['后板', '背板', 'rear panel', 'back panel']],
+        ['path' => 'HW/01/02', 'patterns' => ['底盖', '底板', '金属底', 'bottom plate']],
+        ['path' => 'HW/01/03', 'patterns' => ['顶盖', '上盖板', '金属上盖', 'top plate']],
+        ['path' => 'HW/06', 'patterns' => ['金属装饰', '铝装饰', '不锈钢装饰', 'decorative metal']],
+        ['path' => 'HW/05/01', 'patterns' => ['弹簧', 'spring']],
+    ],
+
+    /*
+    | 塑胶件：结构设计软件的「描述」通常写成「上壳 黑色磨砂 含 4 个卡扣位」，
+    | 名称列常常没有，所以规则要落在描述里的部位词上。越具体的放越前。
+    */
+    'plastic' => [
+        ['path' => 'PL/02/03', 'patterns' => ['电池盖', '电池门', 'battery (cover|door|lid)']],
+        ['path' => 'PL/02/02', 'patterns' => ['底壳', '下壳', '底座', '下盖', 'bottom (housing|cover|case)', 'lower (housing|cover|case)']],
+        ['path' => 'PL/02/01', 'patterns' => ['后盖', '背盖', '后壳', 'rear (cover|housing|case)', 'back (cover|housing|case)']],
+        ['path' => 'PL/01/02', 'patterns' => ['前盖', '前壳', '前罩', 'front (cover|bezel|housing)']],
+        ['path' => 'PL/01/03', 'patterns' => ['中框', '中壳', '中盖', 'middle frame', 'mid ?frame', 'midframe']],
+        ['path' => 'PL/01/01', 'patterns' => ['面壳', '上壳', '主壳', '外壳', '壳体', '面盖', 'upper (housing|cover|case)', 'top (housing|cover|case)', 'housing', 'enclosure']],
+        ['path' => 'PL/03/01', 'patterns' => ['电源键', '电源按键', '开关按键', 'power (button|key)']],
+        ['path' => 'PL/03/03', 'patterns' => ['侧键', '音量键', 'side (key|button)', 'volume (key|button)']],
+        ['path' => 'PL/03/02', 'patterns' => ['组合键', '按键', '按钮', '键盘', 'keypad', 'button']],
+        ['path' => 'PL/05/02', 'patterns' => ['导光板', '导光柱', '导光件', 'light ?guide', 'lightguide']],
+        ['path' => 'PL/05/03', 'patterns' => ['灯罩', '指示灯罩', 'lamp cover', 'light cover']],
+        ['path' => 'PL/05/01', 'patterns' => ['镜片', '透镜', '视窗', 'lens', 'window']],
+        ['path' => 'PL/04/01', 'patterns' => ['机芯架', '骨架', '主体架', 'chassis', 'main frame']],
+        ['path' => 'PL/04/02', 'patterns' => ['PCB 支架', 'PCB支架', '板支架', '板托', 'pcb (support|bracket|holder)', 'board support']],
+        ['path' => 'PL/04/03', 'patterns' => ['胶柱', '塑胶柱', '卡扣', '卡勾', '卡钩', 'boss', 'clip', 'snap']],
+        ['path' => 'PL/06/02', 'patterns' => ['装饰圈', '装饰环', '装饰件', '装饰盖', 'decorative (ring|trim)', 'trim ring']],
+        ['path' => 'PL/06/03', 'patterns' => ['胶塞', '塞子', '堵头', '脚垫', '胶垫', '硅胶垫', '垫脚', 'plug', 'grommet', 'foot pad']],
+        ['path' => 'PL/06/01', 'patterns' => ['热缩管', '热缩', 'heat ?shrink']],
+    ],
+
+    /*
+    | 部件料：PCBA、电源模组、线束、半成品/整机。
+    */
+    'assembly' => [
+        ['path' => 'AS/02/02', 'patterns' => ['充电模块', '充电板', 'charging module']],
+        ['path' => 'AS/02/01', 'patterns' => ['适配器', '电源适配', 'adapter']],
+        ['path' => 'AS/01/03', 'patterns' => ['控制板', '控制模块', 'control board']],
+        ['path' => 'AS/01/02', 'patterns' => ['副板', '小板', '子板', 'sub ?board', 'daughter ?board']],
+        ['path' => 'AS/01/01', 'patterns' => ['主板', 'PCBA', 'main ?board', 'mother ?board']],
+        ['path' => 'AS/03/02', 'patterns' => ['外接线束', '外部线束', '外接排线', 'external (cable|harness)']],
+        ['path' => 'AS/03/01', 'patterns' => ['线束', '排线', '连接线', 'harness', 'wire assembly']],
+        ['path' => 'AS/04/01', 'patterns' => ['半成品', '组件', '风扇', 'semi-?finished']],
+        ['path' => 'AS/04/02', 'patterns' => ['整机', '成品机', 'finished (unit|product)']],
+    ],
+
+    /*
+    | 辅料：锡膏焊料、胶粘剂、清洁防护、粘贴缓冲、扎带线扣。
+    */
+    'auxiliary' => [
+        ['path' => 'AX/01/01', 'patterns' => ['锡膏', 'solder paste']],
+        ['path' => 'AX/01/02', 'patterns' => ['锡线', '焊锡丝', '锡丝', 'solder wire']],
+        ['path' => 'AX/01/03', 'patterns' => ['助焊剂', '松香', 'flux']],
+        ['path' => 'AX/02/01', 'patterns' => ['UV ?胶', '紫外胶', 'uv glue']],
+        ['path' => 'AX/02/02', 'patterns' => ['硅胶', '导热硅脂', '硅脂', 'silicone']],
+        ['path' => 'AX/02/03', 'patterns' => ['快干胶', '502', '瞬干胶', 'super glue']],
+        ['path' => 'AX/03/01', 'patterns' => ['酒精', '乙醇', 'alcohol']],
+        ['path' => 'AX/03/02', 'patterns' => ['清洗剂', '洗板水', '清洁剂', 'cleaner']],
+        ['path' => 'AX/03/03', 'patterns' => ['无尘布', '无尘纸', 'wiper']],
+        ['path' => 'AX/04/01', 'patterns' => ['双面胶', '胶带', 'tape']],
+        ['path' => 'AX/04/02', 'patterns' => ['泡棉', '海绵', 'foam']],
+        ['path' => 'AX/04/03', 'patterns' => ['保护膜', 'protective film']],
+        ['path' => 'AX/05/01', 'patterns' => ['扎带', '尼龙扎带', 'cable tie', 'zip tie']],
+        ['path' => 'AX/05/02', 'patterns' => ['线扣', '固线夹', 'cable clip']],
+    ],
+
+    /*
+    | 包装料。
+    */
+    'packaging' => [
+        ['path' => 'PK/06/03', 'patterns' => ['防静电袋', '静电袋', 'antistatic bag']],
+        ['path' => 'PK/06/02', 'patterns' => ['气泡袋', '气泡膜', 'bubble bag']],
+        ['path' => 'PK/06/01', 'patterns' => ['PE ?袋', '胶袋', '塑料袋', 'poly bag', 'pe bag']],
+        ['path' => 'PK/01/02', 'patterns' => ['内盒', '内包装盒', 'inner box']],
+        ['path' => 'PK/01/01', 'patterns' => ['彩盒', '彩箱', 'color box', 'gift box']],
+        ['path' => 'PK/02/01', 'patterns' => ['说明书', 'manual', 'user guide']],
+        ['path' => 'PK/02/02', 'patterns' => ['保修卡', 'warranty card']],
+        ['path' => 'PK/02/03', 'patterns' => ['合格证', '质检卡', 'certificate']],
+        ['path' => 'PK/03/01', 'patterns' => ['铭牌', 'nameplate', 'rating label']],
+        ['path' => 'PK/03/03', 'patterns' => ['警示贴', '警告贴', 'warning label']],
+        ['path' => 'PK/03/02', 'patterns' => ['条码贴', '条码', 'barcode', 'sn 贴']],
+        ['path' => 'PK/04/02', 'patterns' => ['EVA', '珍珠棉', 'EPE']],
+        ['path' => 'PK/04/03', 'patterns' => ['纸托', '纸卡', '内衬', 'paper tray']],
+        ['path' => 'PK/04/01', 'patterns' => ['吸塑', '吸塑罩', 'blister']],
+        ['path' => 'PK/05/02', 'patterns' => ['刀卡', '隔卡', 'partition']],
+        ['path' => 'PK/05/03', 'patterns' => ['隔板', '分隔板', 'divider']],
+        ['path' => 'PK/05/01', 'patterns' => ['外箱', '纸箱', 'carton', 'shipping box']],
     ],
 
 ];
