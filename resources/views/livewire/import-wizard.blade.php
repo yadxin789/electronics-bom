@@ -79,6 +79,63 @@
                 <p class="ebom-muted">未映射列（会存进扩展字段）：{{ implode('、', $preview['unmapped']) }}</p>
             @endif
 
+            @if (! empty($preview['rows']))
+                <div class="ebom-alert {{ $unmatchedCount > 0 ? 'ebom-alert-danger' : 'ebom-alert-ok' }}">
+                    @if ($unmatchedCount > 0)
+                        <strong>{{ $unmatchedCount }}</strong> 行没能自动归类（下方标「未识别」），
+                        可逐行手工选分类；不选的话会落到该子表的默认小类。
+                    @else
+                        全部 {{ count($preview['rows']) }} 行都已自动归类，如不合需要可逐行改。
+                    @endif
+                </div>
+
+                <div class="ebom-toolbar">
+                    <span class="ebom-muted">导入到「{{ $categories[$targetCategory]['label'] ?? $targetCategory }}」，分类树共 {{ count($categoryOptions) }} 个可选项。</span>
+                    @if (! empty($categoryOverrides))
+                        <button type="button" class="ebom-btn" wire:click="clearOverrides">清除手工指定</button>
+                    @endif
+                </div>
+
+                <div class="ebom-bom-wrap" style="max-height:360px;overflow:auto;">
+                    <table class="ebom-table ebom-table-compact">
+                        <thead>
+                        <tr><th>行</th><th>名称 / 规格</th><th>自动归类</th><th>手工指定分类</th></tr>
+                        </thead>
+                        <tbody>
+                        @foreach ($preview['rows'] as $row)
+                            <tr class="{{ ($row['guess'] ?? null) === null ? 'ebom-row-unmatched' : '' }}">
+                                <td>{{ $row['line'] }}</td>
+                                <td>
+                                    {{ $row['name'] }}
+                                    @if ($row['part_number'] !== '')
+                                        <span class="ebom-mono ebom-muted">{{ $row['part_number'] }}</span>
+                                    @endif
+                                    @if ($row['spec'] !== '' && $row['spec'] !== $row['name'])
+                                        <br /><small class="ebom-muted">{{ $row['spec'] }}</small>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if (($row['guess'] ?? null) === null)
+                                        <strong class="ebom-danger-text">未识别</strong>
+                                    @else
+                                        {{ $categoryOptions[$row['guess']] ?? $row['guess'] }}
+                                    @endif
+                                </td>
+                                <td>
+                                    <select wire:model="categoryOverrides.{{ $row['index'] }}">
+                                        <option value="">自动（{{ ($row['guess'] ?? null) === null ? '落默认小类' : '按关键词' }}）</option>
+                                        @foreach ($categoryOptions as $path => $label)
+                                            <option value="{{ $path }}">{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                </td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+
             @if (! empty($preview['sample']))
                 <details>
                     <summary class="ebom-link">看前 {{ count($preview['sample']) }} 行</summary>

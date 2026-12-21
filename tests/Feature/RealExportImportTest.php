@@ -144,4 +144,84 @@ class RealExportImportTest extends TestCase
 
         $this->assertNull($item->columnValue('device_type'), '文件没给器件类型时不应拿物料分类名冒充');
     }
+
+    public function test_preview_marks_rows_it_cannot_classify(): void
+    {
+        $csv = implode("\n", [
+            'ITEM NO.,PART NUMBER,DESCRIPTION,QTY.,MATERIAL,FINISH',
+            '1,PL-PSU120-01,上壳 黑色磨砂 含 4 个卡扣位,1,PC+ABS,晒纹',
+            '2,PL-PSU120-05,脚垫 黑色硅胶,4,TPU,无',
+        ]);
+
+        $path = $this->csv($csv);
+        $preview = app(BomImportService::class)->previewEdaFile($path, '结构件.csv', 'auto', 'plastic');
+        @unlink($path);
+
+        $this->assertCount(2, $preview['rows']);
+        $this->assertSame(0, $preview['rows'][0]['index']);
+        $this->assertSame(2, $preview['rows'][0]['line']);
+        $this->assertNull($preview['rows'][0]['guess'], '结构件没有关键词规则时应标为未识别');
+        $this->assertSame('PL-PSU120-05', $preview['rows'][1]['part_number']);
+
+        $altium = $this->csv(implode("\n", [
+            'Comment,Description,Designator,Footprint,Quantity',
+            'TPS54331,3A 28V 同步降压转换器,U10,SOIC-8,1',
+            '100nF,50V X7R 贴片电容,C1,0603,2',
+        ]));
+
+        $electronic = app(BomImportService::class)->previewEdaFile($altium, 'altium.csv', 'auto', 'electronic');
+        @unlink($altium);
+
+        $this->assertSame('EL/06/01', $electronic['rows'][0]['guess']);
+        $this->assertSame('EL/02/01', $electronic['rows'][1]['guess']);
+    }
+
+    public function test_manual_category_overrides_win_over_auto_guess(): void
+    {
+        $project = $this->project('手工指定分类');
+
+        $csv = implode("\n", [
+            'ITEM NO.,PART NUMBER,DESCRIPTION,QTY.,MATERIAL,FINISH',
+            '1,PL-PSU120-01,上壳 黑色磨砂 含 4 个卡扣位,1,PC+ABS,晒纹',
+            '2,PL-PSU120-05,脚垫 黑色硅胶,4,TPU,无',
+        ]);
+
+        $path = $this->csv($csv);
+        $result = app(BomImportService::class)->importEdaFile(
+            $project,
+            $path,
+            '结构件.csv',
+            'auto',
+            'plastic',
+            [0 => 'PL/02/02', 1 => 'PL/05/02']
+        );
+        @unlink($path);
+
+        $this->assertSame(2, $result['imported']);
+        $this->assertSame([], $result['errors']);
+
+        $shell = BomItem::query()->where('project_id', $project->id)->where('quantity', 1)->firstOrFail();
+        $pad = BomItem::query()->where('project_id', $project->id)->where('quantity', 4)->firstOrFail();
+
+        $this->assertSame('PL/02/02', $shell->material->category->path, '手工选的分类优先于自动归类/默认小类');
+        $this->assertSame('PL/05/02', $pad->material->category->path);
+    }
+
+    public function test_import_falls_back_to_default_minor_category_without_override(): void
+    {
+        $project = $this->project('未指定分类');
+
+        $csv = implode("\n", [
+            'ITEM NO.,PART NUMBER,DESCRIPTION,QTY.,MATERIAL,FINISH',
+            '1,PL-PSU120-09,神秘结构件,1,PC,无',
+        ]);
+
+        $path = $this->csv($csv);
+        app(BomImportService::class)->importEdaFile($project, $path, '结构件.csv', 'auto', 'plastic');
+        @unlink($path);
+
+        $item = BomItem::query()->where('project_id', $project->id)->firstOrFail();
+
+        $this->assertStringStartsWith('PL/', (string) $item->material->category->path, '认不出且没手工指定时落塑胶默认小类');
+    }
 }

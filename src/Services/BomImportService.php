@@ -434,6 +434,7 @@ class BomImportService
                 'missing' => [],
                 'usable' => false,
                 'sample' => [],
+                'rows' => [],
             ];
         }
 
@@ -469,12 +470,77 @@ class BomImportService
             'missing' => $map['missing'],
             'usable' => EdaBomProfiles::isUsable($map['mapping'], $family),
             'sample' => $sample,
+            'rows' => $this->classifyPreviewRows($matrix, $map['mapping'], $category),
         ];
+    }
+
+    /**
+     * 预览每一行的自动归类结果，供界面把「认不出的」挑出来让人手工选分类。
+     *
+     * 顺序与 importEdaFile 里过滤后的行序一致，下标即 categoryOverrides 的键。
+     *
+     * @param  array{headers: array<int, string>, rows: array<int, array<int, string|null>>}  $matrix
+     * @param  array<string, string>  $mapping
+     * @return array<int, array{index: int, line: int, name: string, spec: string, part_number: string, guess: string|null}>
+     */
+    protected function classifyPreviewRows(array $matrix, array $mapping, string $category): array
+    {
+        $headers = $matrix['headers'];
+        $result = [];
+
+        foreach ($matrix['rows'] as $line) {
+            if (implode('', array_map('strval', $line)) === '') {
+                continue;
+            }
+
+            $row = [];
+
+            foreach ($headers as $index => $header) {
+                if ($header === '') {
+                    continue;
+                }
+
+                $row[$header] = $line[$index] ?? null;
+            }
+
+            $get = static function (string $key) use ($row, $mapping): string {
+                $header = $mapping[$key] ?? null;
+
+                return $header === null ? '' : trim((string) ($row[$header] ?? ''));
+            };
+
+            $name = $get('name') !== '' ? $get('name') : $get('value');
+            $spec = $get('spec');
+            $partNumber = $get('part_number');
+
+            if ($name === '' && $spec !== '') {
+                $name = $spec;
+            }
+
+            if ($name === '' && $partNumber === '') {
+                $name = $get('mpn');
+            }
+
+            $result[] = [
+                'index' => count($result),
+                'line' => count($result) + 2,
+                'name' => mb_substr($name, 0, 40),
+                'spec' => mb_substr($spec, 0, 40),
+                'part_number' => $partNumber,
+                'guess' => MaterialClassifier::classify($category, [$name, $spec, $get('footprint'), $get('mpn')]),
+            ];
+        }
+
+        return $result;
     }
 
     /**
      * 从软件导出的文件直接导入某个子表（默认电子料；塑胶/五金走结构档案）。
      *
+     * $categoryOverrides 为「行序 => 分类路径」（行序与预览 classif 行一致），
+     * 用于自动归类认不出的行由人工指定小类，优先级高于关键词归类。
+     *
+     * @param  array<int, string>  $categoryOverrides
      * @return array{imported: int, created: int, updated: int, errors: array<int, string>, tool: string, tool_label: string, unmapped: array<int, string>}
      */
     public function importEdaFile(
@@ -483,6 +549,7 @@ class BomImportService
         ?string $originalName = null,
         string $tool = 'auto',
         string $category = BomItem::CATEGORY_ELECTRONIC,
+        array $categoryOverrides = [],
     ): array {
         if ($project->isReadOnly()) {
             throw new ImportRejected('工程已发布或归档，只读；如需修改请走变更单。');
@@ -534,7 +601,7 @@ class BomImportService
             $rows[] = $assoc;
         }
 
-        return $this->importEdaRows($project, $rows, $map['mapping'], $map['unmapped'], $detected['tool'], $category);
+        return $this->importEdaRows($project, $rows, $map['mapping'], $map['unmapped'], $detected['tool'], $category, $categoryOverrides);
     }
 
     /**
@@ -543,6 +610,7 @@ class BomImportService
      * @param  array<int, array<string, mixed>>  $rows       以真实表头为键
      * @param  array<string, string>  $mapping               统一字段 => 真实表头
      * @param  array<int, string>  $unmapped                 没对上的真实表头，原样进 attrs.extras
+     * @param  array<int, string>  $categoryOverrides        行序 => 手工指定分类路径
      * @return array{imported: int, created: int, updated: int, errors: array<int, string>, tool: string, tool_label: string, unmapped: array<int, string>}
      */
     public function importEdaRows(
@@ -552,6 +620,7 @@ class BomImportService
         array $unmapped = [],
         string $tool = 'generic',
         string $category = BomItem::CATEGORY_ELECTRONIC,
+        array $categoryOverrides = [],
     ): array {
         $definitions = array_column(BomCategorySchema::fields($category), null, 'key');
         $family = BomCategorySchema::importFamily($category);
@@ -595,7 +664,19 @@ class BomImportService
             }
 
             try {
-                $material = $this->resolveEdaMaterial($category, $partNumber, $name, $footprint, $spec, $mpn, $created, $family);
+                $override = $categoryOverrides[$index] ?? null;
+
+                $material = $this->resolveEdaMaterial(
+                    $category,
+                    $partNumber,
+                    $name,
+                    $footprint,
+                    $spec,
+                    $mpn,
+                    $created,
+                    $family,
+                    is_string($override) && $override !== '' ? $override : null
+                );
 
                 if ($mpn !== '') {
                     MaterialMpn::firstOrCreate(['material_id' => $material->getKey(), 'mpn' => $mpn]);
@@ -726,6 +807,8 @@ class BomImportService
 
     /**
      * 找或建导入行的物料：内部料号 > MPN > 名称+封装，最后按自动编码新建。
+     *
+     * $overridePath 为界面手工指定的分类路径，给了就优先于关键词归类。
      */
     protected function resolveEdaMaterial(
         string $category,
@@ -736,6 +819,7 @@ class BomImportService
         string $mpn,
         int &$created,
         string $family = EdaBomProfiles::FAMILY_EDA,
+        ?string $overridePath = null,
     ): Material {
         $material = null;
 
@@ -760,9 +844,9 @@ class BomImportService
             return $material;
         }
 
-        // 软件导出的 BOM 没有本厂分类：先按名称/规格/封装/MPN 猜一个小类，
-        // 猜不到再退回该大类的默认小类。
-        $guessedPath = MaterialClassifier::classify($category, [$name, $spec, $footprint, $mpn]);
+        // 软件导出的 BOM 没有本厂分类：界面手工指定 > 按名称/规格/封装/MPN 猜，
+        // 都拿不到再退回该大类的默认小类。
+        $guessedPath = $overridePath ?? MaterialClassifier::classify($category, [$name, $spec, $footprint, $mpn]);
         $categoryModel = $this->materialCategoryFor($category, $guessedPath);
 
         $payload = [

@@ -1034,6 +1034,12 @@ button { cursor: pointer; }
 .ebom-chip-toggle.is-on { border-color: var(--ebom-primary); background: var(--ebom-primary-soft); color: var(--ebom-primary-dark); }
 .ebom-table-compact td, .ebom-table-compact th { padding: 6px 8px; font-size: 12.5px; white-space: nowrap; }
 
+/* ---------- 导入预览：未识别行 ---------- */
+.ebom-row-unmatched td { background: var(--ebom-danger-soft); }
+.ebom-row-unmatched select { border-color: #f6c8c4; }
+.ebom-danger-text { color: var(--ebom-danger); }
+.ebom-table-compact select { padding: 3px 6px; font-size: 12px; max-width: 220px; }
+
 .ebom-toggle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 10px; }
 .ebom-toggle {
     display: flex; align-items: center; gap: 8px; padding: 10px 12px;

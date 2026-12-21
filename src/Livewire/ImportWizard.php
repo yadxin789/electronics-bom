@@ -4,6 +4,7 @@ namespace ElectronicsBom\Livewire;
 
 use ElectronicsBom\Exceptions\ImportRejected;
 use ElectronicsBom\Models\BomProject;
+use ElectronicsBom\Models\MaterialCategory;
 use ElectronicsBom\Services\BomImportService;
 use ElectronicsBom\Support\AuthorizesBomActions;
 use ElectronicsBom\Support\BomCategorySchema;
@@ -34,16 +35,21 @@ class ImportWizard extends Component
 
     public array $preview = [];
 
+    /** 行序 => 手工指定的分类路径（自动归类认不出的行由人补） */
+    public array $categoryOverrides = [];
+
     public array $result = [];
 
     public function updatedFile(): void
     {
         $this->preview = [];
+        $this->categoryOverrides = [];
     }
 
     public function updatedMode(): void
     {
         $this->preview = [];
+        $this->categoryOverrides = [];
         $this->result = [];
     }
 
@@ -52,12 +58,22 @@ class ImportWizard extends Component
         // 换子表就换一整套列名档案，原来的工具选择不再适用
         $this->tool = 'auto';
         $this->preview = [];
+        $this->categoryOverrides = [];
         $this->result = [];
     }
 
     public function updatedTool(): void
     {
         $this->preview = [];
+        $this->categoryOverrides = [];
+    }
+
+    /**
+     * 清掉所有手工指定的分类，全部回到关键词自动归类。
+     */
+    public function clearOverrides(): void
+    {
+        $this->categoryOverrides = [];
     }
 
     public function previewFile(): void
@@ -112,7 +128,8 @@ class ImportWizard extends Component
                     $this->file->getRealPath(),
                     $this->file->getClientOriginalName(),
                     $this->tool,
-                    $this->targetCategory
+                    $this->targetCategory,
+                    array_filter($this->categoryOverrides, static fn ($value): bool => is_string($value) && $value !== '')
                 );
             } catch (ImportRejected $e) {
                 $this->result = ['imported' => 0, 'errors' => [$e->getMessage()]];
@@ -120,7 +137,7 @@ class ImportWizard extends Component
                 return;
             }
 
-            $this->reset('file', 'preview');
+            $this->reset('file', 'preview', 'categoryOverrides');
 
             return;
         }
@@ -164,11 +181,31 @@ class ImportWizard extends Component
     public function render()
     {
         $family = BomCategorySchema::importFamily($this->targetCategory);
+        $major = (string) (BomCategorySchema::get($this->targetCategory)['major'] ?? '');
+
+        $categoryOptions = [];
+
+        if ($major !== '') {
+            $categoryOptions = MaterialCategory::query()
+                ->where('is_leaf', true)
+                ->where('path', 'like', $major.'/%')
+                ->orderBy('path')
+                ->get()
+                ->mapWithKeys(static fn (MaterialCategory $category): array => [(string) $category->path => $category->fullName()])
+                ->all();
+        }
+
+        $unmatched = array_filter(
+            (array) ($this->preview['rows'] ?? []),
+            static fn (array $row): bool => ($row['guess'] ?? null) === null
+        );
 
         return view('electronics-bom::livewire.import-wizard', [
             'projects' => BomProject::pluck('name', 'id'),
             'categories' => BomCategorySchema::all(),
             'family' => $family,
+            'categoryOptions' => $categoryOptions,
+            'unmatchedCount' => count($unmatched),
             'tools' => array_merge(
                 ['auto' => '自动识别'],
                 array_map(static fn (array $profile): string => (string) ($profile['label'] ?? ''), EdaBomProfiles::all($family))
