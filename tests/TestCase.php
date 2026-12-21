@@ -61,6 +61,16 @@ abstract class TestCase extends Orchestra
     }
 
     /**
+     * 清掉 Eloquent 的静态连接解析器，避免泄漏到后面不引导应用的纯单元测试。
+     */
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+
+        \Illuminate\Database\Eloquent\Model::unsetConnectionResolver();
+    }
+
+    /**
      * 组件层写操作要求已登录用户，测试统一用最小用户登录。
      */
     protected function actingAsBomUser(): \ElectronicsBom\Tests\Support\TestUser

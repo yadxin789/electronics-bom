@@ -47,6 +47,8 @@ Electronics BOM 是面向电子产品的研发 BOM 管理扩展包，覆盖多�
 
 **电子料表头的并集原则**：封装（Footprint）与规格（Description）始终是两列，不合并；所有列允许为空；导入时按表头特征自动判定来源工具（`auto` 亦可在界面手动指定），未映射列写入该行 `attrs.extras` 不丢数据。
 
+**导入自动归类**：软件导出的 BOM 没有本厂分类，导入时按名称 / 规格 / 封装 / MPN 的关键词猜一个小类（电子料如 `TPS54331 降压转换器` → 电源 IC、`SS34 肖特基` → 肖特基、`Header 2x5` → 排针排母），规则在 `config/bom-material-rules.php`，自上而下匹配、命中即用，猜不到才落大类默认小类。要调归类顺序或加关键词改这个文件即可，无需改代码。
+
 **塑胶 / 五金同理**：表头是 SolidWorks、PTC Creo、Siemens NX、Autodesk Inventor、CATIA、AutoCAD、FreeCAD 的字段并集，零件号、名称、描述、图号、版本、材料、颜色、表面处理、料厚、模具号、穴数、单重、尺寸、公差、工艺都能整列导入。
 
 ---

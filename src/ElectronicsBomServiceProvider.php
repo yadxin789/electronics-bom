@@ -91,6 +91,12 @@ class ElectronicsBomServiceProvider extends ServiceProvider
             'bom-cad-profiles'
         );
 
+        // 导入时按名称/规格自动归类的关键词规则（电子料等）
+        $this->mergeConfigFrom(
+            __DIR__.'/../config/bom-material-rules.php',
+            'bom-material-rules'
+        );
+
         $this->app->singleton(SettingService::class);
     }
 
@@ -253,6 +259,7 @@ class ElectronicsBomServiceProvider extends ServiceProvider
             __DIR__.'/../config/bom-categories.php' => $this->app->configPath('bom-categories.php'),
             __DIR__.'/../config/bom-eda-profiles.php' => $this->app->configPath('bom-eda-profiles.php'),
             __DIR__.'/../config/bom-cad-profiles.php' => $this->app->configPath('bom-cad-profiles.php'),
+            __DIR__.'/../config/bom-material-rules.php' => $this->app->configPath('bom-material-rules.php'),
         ], 'ebom-config');
 
         $this->publishes([

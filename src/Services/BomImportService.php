@@ -11,6 +11,7 @@ use ElectronicsBom\Models\MaterialMpn;
 use ElectronicsBom\Models\QuoteTier;
 use ElectronicsBom\Support\BomCategorySchema;
 use ElectronicsBom\Support\EdaBomProfiles;
+use ElectronicsBom\Support\MaterialClassifier;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx as XlsxReader;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -759,7 +760,10 @@ class BomImportService
             return $material;
         }
 
-        $categoryModel = $this->materialCategoryFor($category);
+        // 软件导出的 BOM 没有本厂分类：先按名称/规格/封装/MPN 猜一个小类，
+        // 猜不到再退回该大类的默认小类。
+        $guessedPath = MaterialClassifier::classify($category, [$name, $spec, $footprint, $mpn]);
+        $categoryModel = $this->materialCategoryFor($category, $guessedPath);
 
         $payload = [
             'name' => $name !== '' ? $name : ($mpn !== '' ? $mpn : '未命名物料'),
@@ -801,15 +805,17 @@ class BomImportService
      */
     protected array $materialCategories = [];
 
-    protected function materialCategoryFor(string $bomCategory): MaterialCategory
+    protected function materialCategoryFor(string $bomCategory, ?string $preferredPath = null): MaterialCategory
     {
-        if (isset($this->materialCategories[$bomCategory])) {
-            return $this->materialCategories[$bomCategory];
+        $cacheKey = $bomCategory.'@'.($preferredPath ?? '');
+
+        if (isset($this->materialCategories[$cacheKey])) {
+            return $this->materialCategories[$cacheKey];
         }
 
         $definition = BomCategorySchema::get($bomCategory);
         $major = (string) ($definition['major'] ?? 'EL');
-        $configured = (string) ($definition['material_category'] ?? '');
+        $configured = (string) ($preferredPath ?: ($definition['material_category'] ?? ''));
 
         $category = $configured !== ''
             ? MaterialCategory::query()->where('path', $configured)->first()
@@ -824,7 +830,7 @@ class BomImportService
             throw new RuntimeException("找不到 {$major} 的物料分类，请先执行 ebom:seed-categories");
         }
 
-        return $this->materialCategories[$bomCategory] = $category;
+        return $this->materialCategories[$cacheKey] = $category;
     }
 
     /**
