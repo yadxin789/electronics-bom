@@ -13,6 +13,16 @@ class ExportPanel extends Component
 
     public string $type = 'quote';
 
+    /** union = 并集表头；altium = 电子料 sheet 用 Altium 列名 */
+    public string $sixStyle = 'union';
+
+    public function downloadSixSheets()
+    {
+        $path = app(ExportFileService::class)->excelSixSheets($this->project(), $this->sixStyle);
+
+        return response()->download($path, 'bom-six-sheets.xlsx')->deleteFileAfterSend(true);
+    }
+
     public function download()
     {
         $project = BomProject::findOrFail($this->projectId);

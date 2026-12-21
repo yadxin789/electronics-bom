@@ -5,6 +5,7 @@ namespace ElectronicsBom\Services;
 use ElectronicsBom\Models\BomItem;
 use ElectronicsBom\Models\BomProject;
 use ElectronicsBom\Models\Material;
+use ElectronicsBom\Support\BomCategorySchema;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -17,6 +18,20 @@ use RuntimeException;
 class BomRowsService
 {
     public const EDITABLE_FIELDS = [
+        'category',
+        'value',
+        'footprint',
+        'spec',
+        'datasheet',
+        'device_type',
+        'library_ref',
+        'sheet_name',
+        'side',
+        'alt_mpn',
+        'supplier2',
+        'spn2',
+        'source_tool',
+        'mount_type',
         'quantity',
         'unit',
         'attrition',
@@ -33,6 +48,9 @@ class BomRowsService
 
     /**
      * 重排行号、层级与路径；同时清理指向不存在父项的行。
+     *
+     * 六类子表各自独立编号：电子料 1..n、塑胶料 1..m ……，所以按 category 分组后
+     * 分别遍历。父项落在别的子表时视为根行，避免跨表挂错。
      */
     public function renumber(BomProject $project): int
     {
@@ -42,59 +60,72 @@ class BomRowsService
             ->orderBy('id')
             ->get();
 
-        // 父项不在本工程内的脏数据先挂回根，避免整棵子树"消失"
-        $known = $items->pluck('id')->all();
-
-        foreach ($items as $item) {
-            if ($item->parent_id && ! in_array((int) $item->parent_id, $known, true)) {
-                $item->withoutEvents(function () use ($item): void {
-                    $item->parent_id = null;
-                    $item->saveQuietly();
-                });
-            }
-        }
-
-        $byParent = [];
-        foreach ($items as $item) {
-            $byParent[$item->parent_id ?? 0][] = $item;
-        }
-
         $touched = 0;
-        $line = 0;
 
-        $walk = function (int $parentKey, int $level, string $parentPath) use (&$walk, &$line, &$touched, $byParent): void {
-            foreach ($byParent[$parentKey] ?? [] as $item) {
-                $line++;
-                $path = $parentPath === '' ? (string) $item->getKey() : $parentPath.'/'.$item->getKey();
+        foreach ($items->groupBy('category') as $category => $rows) {
+            $known = $rows->pluck('id')->all();
 
-                $dirty = (int) $item->line_no !== $line
-                    || (int) $item->level !== $level
-                    || (string) $item->path !== $path;
-
-                if ($dirty) {
-                    $item->withoutEvents(function () use ($item, $line, $level, $path): void {
-                        $item->line_no = $line;
-                        $item->level = $level;
-                        $item->path = $path;
+            foreach ($rows as $item) {
+                if ($item->parent_id && ! in_array((int) $item->parent_id, $known, true)) {
+                    $item->withoutEvents(function () use ($item): void {
+                        $item->parent_id = null;
                         $item->saveQuietly();
                     });
-                    $touched++;
                 }
-
-                $walk((int) $item->getKey(), $level + 1, $path);
             }
-        };
 
-        $walk(0, 1, '');
+            $byParent = [];
+            foreach ($rows as $item) {
+                $byParent[$item->parent_id ?? 0][] = $item;
+            }
+
+            $line = 0;
+
+            $walk = function (int $parentKey, int $level, string $parentPath) use (&$walk, &$line, &$touched, $byParent): void {
+                foreach ($byParent[$parentKey] ?? [] as $item) {
+                    $line++;
+                    $path = $parentPath === '' ? (string) $item->getKey() : $parentPath.'/'.$item->getKey();
+
+                    $dirty = (int) $item->line_no !== $line
+                        || (int) $item->level !== $level
+                        || (string) $item->path !== $path;
+
+                    if ($dirty) {
+                        $item->withoutEvents(function () use ($item, $line, $level, $path): void {
+                            $item->line_no = $line;
+                            $item->level = $level;
+                            $item->path = $path;
+                            $item->saveQuietly();
+                        });
+                        $touched++;
+                    }
+
+                    $walk((int) $item->getKey(), $level + 1, $path);
+                }
+            };
+
+            $walk(0, 1, '');
+        }
 
         return $touched;
     }
 
     /**
      * 新增一行（默认挂到根或指定父项），随后重排。
+     *
+     * $category 省略时按物料分类树自动归入六个子表之一。
+     *
+     * @param  array<string, mixed>  $attrs  子表专属字段（塑胶材料、五金料厚等）
      */
-    public function addRow(BomProject $project, int $materialId, ?int $parentId = null, float $quantity = 1.0, ?string $designators = null): BomItem
-    {
+    public function addRow(
+        BomProject $project,
+        int $materialId,
+        ?int $parentId = null,
+        float $quantity = 1.0,
+        ?string $designators = null,
+        ?string $category = null,
+        array $attrs = [],
+    ): BomItem {
         $material = Material::query()->find($materialId);
 
         if (! $material) {
@@ -113,17 +144,26 @@ class BomRowsService
 
         $maxSort = (int) BomItem::query()
             ->where('project_id', $project->getKey())
+            ->where('category', $category ?: BomCategorySchema::fromMaterial($material))
             ->where('parent_id', $parentId)
             ->max('sort_order');
+
+        $resolved = $category ?: BomCategorySchema::fromMaterial($material);
+
+        if (! BomCategorySchema::has($resolved)) {
+            throw new RuntimeException('未知的 BOM 子表：'.$resolved);
+        }
 
         $item = BomItem::create([
             'project_id' => $project->getKey(),
             'parent_id' => $parentId,
             'material_id' => $material->getKey(),
+            'category' => $resolved,
             'quantity' => $quantity,
             'unit' => $material->unit ?: 'pcs',
             'sort_order' => $maxSort + 10,
             'designators' => $this->parseDesignators($designators),
+            'attrs' => $this->cleanAttrs($resolved, $attrs),
         ]);
 
         $this->renumber($project);
@@ -164,6 +204,10 @@ class BomRowsService
                     throw new RuntimeException('行 '.$item->line_no.'：用量必须大于 0');
                 }
 
+                if (array_key_exists('category', $clean) && ! BomCategorySchema::has((string) $clean['category'])) {
+                    throw new RuntimeException('行 '.$item->line_no.'：未知的 BOM 子表 '.$clean['category']);
+                }
+
                 if (array_key_exists('attrition', $clean) && (float) $clean['attrition'] < 0) {
                     throw new RuntimeException('行 '.$item->line_no.'：损耗率不能为负');
                 }
@@ -196,16 +240,39 @@ class BomRowsService
 
     /**
      * 更新单元格（行内编辑入口）。
+     *
+     * 核心列直接写 bom_items；子表专属列（塑胶材料、五金料厚、包装材质…）以及
+     * 物料字段的行级覆盖（名称/MPN 等）写入 attrs，不污染物料主数据。
      */
     public function updateCell(BomProject $project, int $itemId, string $field, mixed $value): BomItem
     {
-        if (! in_array($field, self::EDITABLE_FIELDS, true)) {
-            throw new RuntimeException('字段不可编辑：'.$field);
-        }
-
         $item = BomItem::query()
             ->where('project_id', $project->getKey())
             ->findOrFail($itemId);
+
+        if (! in_array($field, self::EDITABLE_FIELDS, true)) {
+            $editable = BomCategorySchema::editableFields((string) $item->category);
+
+            if (! isset($editable[$field])) {
+                throw new RuntimeException('字段不可编辑：'.$field);
+            }
+
+            if (! $project->isReadOnly()) {
+                if (($editable[$field]['source'] ?? '') === 'attr') {
+                    $value = $this->castAttrValue($editable[$field], $value);
+                }
+
+                $attrs = $item->attrs ?? [];
+                $attrs[$field] = $value;
+
+                $item->withoutEvents(function () use ($item, $attrs): void {
+                    $item->attrs = $attrs;
+                    $item->saveQuietly();
+                });
+            }
+
+            return $item->refresh();
+        }
 
         $this->saveBatch($project, [$item->getKey() => [$field => $value]]);
 
@@ -254,6 +321,7 @@ class BomRowsService
 
         $siblings = BomItem::query()
             ->where('project_id', $project->getKey())
+            ->where('category', $item->category)
             ->where('parent_id', $item->parent_id)
             ->orderBy('sort_order')
             ->orderBy('id')
@@ -291,6 +359,7 @@ class BomRowsService
 
         $previous = BomItem::query()
             ->where('project_id', $project->getKey())
+            ->where('category', $item->category)
             ->where('line_no', '<', $item->line_no)
             ->orderByDesc('line_no')
             ->first();
@@ -449,7 +518,8 @@ class BomRowsService
         $total = 0.0;
 
         foreach ($items as $item) {
-            $key = $item->material?->category?->code ?? '未分类';
+            // 按六个子表统计（电子料/塑胶料/…），比物料三级分类更贴近 BOM 视角
+            $key = $item->categoryLabel();
             $byCategory[$key] = ($byCategory[$key] ?? 0) + 1;
 
             $amount = $item->amount($targetQuantity, $withAttrition);
@@ -504,8 +574,9 @@ class BomRowsService
                 'id' => $item->getKey(),
                 'line_no' => $item->line_no,
                 'level' => $item->level,
+                'bom_category' => $item->categoryLabel(),
                 'part_number' => $item->material?->display_part_number,
-                'name' => $item->material?->name,
+                'name' => $item->columnValue('name'),
                 'category' => $item->material?->category?->name,
                 'quantity' => $quantity,
                 'unit' => $item->unit,
@@ -562,6 +633,47 @@ class BomRowsService
         }
 
         return array_values(array_unique($result));
+    }
+
+    /**
+     * 子表专属字段入库前按配置的 type 归一化，只保留该子表定义的键。
+     *
+     * @param  array<string, mixed>  $attrs
+     * @return array<string, mixed>
+     */
+    public function cleanAttrs(string $category, array $attrs): array
+    {
+        $clean = [];
+
+        foreach (BomCategorySchema::fields($category) as $field) {
+            $key = (string) $field['key'];
+
+            if (($field['source'] ?? '') !== 'attr' || ! array_key_exists($key, $attrs)) {
+                continue;
+            }
+
+            $clean[$key] = $this->castAttrValue($field, $attrs[$key]);
+        }
+
+        return $clean;
+    }
+
+    /**
+     * 按字段类型转换：number→float、int→int、其余→去空白字符串。
+     */
+    protected function castAttrValue(array $field, mixed $value): mixed
+    {
+        $type = (string) ($field['type'] ?? 'text');
+
+        if ($value === '' || $value === null) {
+            return null;
+        }
+
+        return match ($type) {
+            'number' => (float) $value,
+            'int' => (int) $value,
+            default => trim((string) $value),
+        };
     }
 
     /**

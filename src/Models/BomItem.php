@@ -10,6 +10,23 @@ class BomItem extends BaseModel
 {
     protected string $tableName = 'items';
 
+    /** 产品 BOM 的六个子表 */
+    public const CATEGORY_ELECTRONIC = 'electronic';
+    public const CATEGORY_PLASTIC = 'plastic';
+    public const CATEGORY_HARDWARE = 'hardware';
+    public const CATEGORY_ASSEMBLY = 'assembly';
+    public const CATEGORY_AUXILIARY = 'auxiliary';
+    public const CATEGORY_PACKAGING = 'packaging';
+
+    public const CATEGORIES = [
+        self::CATEGORY_ELECTRONIC => '电子料',
+        self::CATEGORY_PLASTIC => '塑胶料',
+        self::CATEGORY_HARDWARE => '五金料',
+        self::CATEGORY_ASSEMBLY => '部件料',
+        self::CATEGORY_AUXILIARY => '辅料',
+        self::CATEGORY_PACKAGING => '包装料',
+    ];
+
     public const FLAG_OPTIONAL = 'optional';
     public const FLAG_CONSUMABLE = 'consumable';
     public const FLAG_INHERITED = 'inherited';
@@ -33,6 +50,7 @@ class BomItem extends BaseModel
     protected $casts = [
         'designators' => 'array',
         'flags' => 'array',
+        'attrs' => 'array',
         'quantity' => 'float',
         'attrition' => 'float',
         'setup_quantity' => 'float',
@@ -85,6 +103,57 @@ class BomItem extends BaseModel
     public function hasFlag(string $flag): bool
     {
         return in_array($flag, $this->flags ?? [], true);
+    }
+
+    public function categoryLabel(): string
+    {
+        return self::CATEGORIES[$this->category] ?? (string) $this->category;
+    }
+
+    /**
+     * 六类子表统一取值入口：先看行上的列/attrs 覆盖，再回落到物料主数据。
+     *
+     * 电子料的 value / footprint / spec 是三列独立数据，不互相顶替。
+     */
+    public function columnValue(string $key, ?float $targetQuantity = null): mixed
+    {
+        $attrs = $this->attrs ?? [];
+
+        return match ($key) {
+            'part_number' => $this->material?->display_part_number,
+            'name' => $attrs['name'] ?? $this->material?->name,
+            'value' => $this->value ?: ($attrs['value'] ?? $this->material?->name),
+            'footprint' => $this->footprint ?: ($attrs['footprint'] ?? $this->material?->package),
+            'spec' => $this->spec ?: ($attrs['spec'] ?? $this->material?->spec_text),
+            'datasheet' => $this->datasheet ?: ($attrs['datasheet'] ?? null),
+            'device_type' => $this->device_type ?: ($attrs['device_type'] ?? $this->material?->category?->name),
+            'library_ref' => $this->library_ref ?: ($attrs['library_ref'] ?? null),
+            'sheet_name' => $this->sheet_name ?: ($attrs['sheet_name'] ?? null),
+            'side' => $this->side ?: ($attrs['side'] ?? null),
+            'alt_mpn' => $this->alt_mpn ?: ($attrs['alt_mpn'] ?? $this->material?->mpns?->get(1)?->mpn),
+            'supplier2' => $this->supplier2 ?: ($attrs['supplier2'] ?? null),
+            'spn2' => $this->spn2 ?: ($attrs['spn2'] ?? null),
+            'source_tool' => $this->source_tool ?: ($attrs['source_tool'] ?? null),
+            'manufacturer' => $attrs['manufacturer'] ?? ($this->material?->brand?->name ?? $this->primaryMpn()?->manufacturer?->name),
+            'mpn' => $attrs['mpn'] ?? $this->primaryMpn()?->mpn,
+            'supplier' => $attrs['supplier'] ?? $this->effectiveSupplier()?->name,
+            'spn' => $attrs['spn'] ?? $this->effectiveSupplierPart()?->spn,
+            'category' => $this->categoryLabel(),
+            'amount' => $this->amount($targetQuantity ?? 1.0),
+            default => $this->getAttribute($key) ?? ($attrs[$key] ?? null),
+        };
+    }
+
+    public function primaryMpn(): ?MaterialMpn
+    {
+        return $this->material?->mpns?->first();
+    }
+
+    public function effectiveSupplier(): ?Supplier
+    {
+        $id = $this->effectiveSupplierId();
+
+        return $id ? ($this->supplier ?: Supplier::query()->find($id)) : null;
     }
 
     /**

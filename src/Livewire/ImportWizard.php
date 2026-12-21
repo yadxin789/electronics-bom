@@ -6,6 +6,8 @@ use ElectronicsBom\Exceptions\ImportRejected;
 use ElectronicsBom\Models\BomProject;
 use ElectronicsBom\Services\BomImportService;
 use ElectronicsBom\Support\AuthorizesBomActions;
+use ElectronicsBom\Support\BomCategorySchema;
+use ElectronicsBom\Support\EdaBomProfiles;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -17,15 +19,61 @@ class ImportWizard extends Component
 
     public ?int $projectId = null;
 
+    /** standard = 本包模板 / JSON；eda = PCB 软件导出的 BOM */
+    public string $mode = 'standard';
+
     public string $content = '';
 
     public $file;
 
+    /** auto 或 altium/kicad/orcad/pads/easyeda/xpedition/generic */
+    public string $tool = 'auto';
+
+    /** EDA 导入落到哪个子表 */
+    public string $targetCategory = 'electronic';
+
+    public array $preview = [];
+
     public array $result = [];
+
+    public function updatedFile(): void
+    {
+        $this->preview = [];
+    }
+
+    public function updatedMode(): void
+    {
+        $this->preview = [];
+        $this->result = [];
+    }
+
+    public function previewFile(): void
+    {
+        $this->authorizeBom();
+
+        if (! $this->file) {
+            $this->preview = ['error' => '请先选择文件。'];
+
+            return;
+        }
+
+        $this->validate(['file' => 'file|max:5120']);
+
+        try {
+            $this->preview = app(BomImportService::class)->previewEdaFile(
+                $this->file->getRealPath(),
+                $this->file->getClientOriginalName(),
+                $this->tool
+            );
+        } catch (ImportRejected $e) {
+            $this->preview = ['error' => $e->getMessage()];
+        }
+    }
 
     public function import(): void
     {
         $this->authorizeBom();
+
         if (! $this->projectId) {
             $this->result = ['imported' => 0, 'errors' => ['请先选择工程。']];
 
@@ -35,6 +83,33 @@ class ImportWizard extends Component
         $this->validate(['file' => 'nullable|file|max:5120']);
 
         $service = app(BomImportService::class);
+        $project = BomProject::findOrFail($this->projectId);
+
+        if ($this->mode === 'eda') {
+            if (! $this->file) {
+                $this->result = ['imported' => 0, 'errors' => ['EDA 导入需要选择 .xlsx 或 .csv 文件。']];
+
+                return;
+            }
+
+            try {
+                $this->result = $service->importEdaFile(
+                    $project,
+                    $this->file->getRealPath(),
+                    $this->file->getClientOriginalName(),
+                    $this->tool,
+                    $this->targetCategory
+                );
+            } catch (ImportRejected $e) {
+                $this->result = ['imported' => 0, 'errors' => [$e->getMessage()]];
+
+                return;
+            }
+
+            $this->reset('file', 'preview');
+
+            return;
+        }
 
         if ($this->file) {
             try {
@@ -68,7 +143,7 @@ class ImportWizard extends Component
             }
         }
 
-        $this->result = $service->import(BomProject::findOrFail($this->projectId), $rows);
+        $this->result = $service->import($project, $rows);
         $this->reset('file', 'content');
     }
 
@@ -76,6 +151,11 @@ class ImportWizard extends Component
     {
         return view('electronics-bom::livewire.import-wizard', [
             'projects' => BomProject::pluck('name', 'id'),
+            'categories' => BomCategorySchema::all(),
+            'tools' => array_merge(
+                ['auto' => '自动识别'],
+                array_map(static fn (array $profile): string => (string) ($profile['label'] ?? ''), EdaBomProfiles::all())
+            ),
         ])->layout('electronics-bom::layouts.app', ['title' => 'BOM 导入']);
     }
 }

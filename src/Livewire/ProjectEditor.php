@@ -11,7 +11,9 @@ use ElectronicsBom\Services\BomValidationService;
 use ElectronicsBom\Services\MaterialSearchService;
 use ElectronicsBom\Services\SnapshotService;
 use ElectronicsBom\Support\AuthorizesBomActions;
+use ElectronicsBom\Support\BomCategorySchema;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use RuntimeException;
 
@@ -22,6 +24,10 @@ class ProjectEditor extends Component
     public BomProject $project;
 
     public string $tab = 'table';
+
+    /** 当前展示的子表：electronic / plastic / hardware / assembly / auxiliary / packaging */
+    #[Url(as: 'cat', except: 'electronic')]
+    public string $category = 'electronic';
 
     public ?int $selectedRowId = null;
 
@@ -82,6 +88,10 @@ class ProjectEditor extends Component
         $this->hiddenColumns = session('ebom.bom.hidden_columns', []);
         $this->targetQuantity = (float) session('ebom.bom.target_quantity', 1);
 
+        if (! BomCategorySchema::has($this->category)) {
+            $this->category = 'electronic';
+        }
+
         // 老数据没有行号：进页面时补算一次（只改派生的行号/层级/路径，不动业务字段）
         $needsRenumber = BomItem::query()
             ->where('project_id', $this->project->getKey())
@@ -91,6 +101,21 @@ class ProjectEditor extends Component
         if ($needsRenumber) {
             $this->rowsService()->renumber($this->project);
         }
+    }
+
+    /**
+     * 切换子表：清空跨表的勾选与当前行，避免批量操作误伤别的子表。
+     */
+    public function switchCategory(string $category): void
+    {
+        if (! BomCategorySchema::has($category)) {
+            return;
+        }
+
+        $this->category = $category;
+        $this->selected = [];
+        $this->selectedRowId = null;
+        $this->errorMessage = '';
     }
 
     protected function rowsService(): BomRowsService
@@ -328,7 +353,10 @@ class ProjectEditor extends Component
             $parentId = $this->selectedRowId;
             $item = $this->rowsService()->addRow($this->project, $materialId, $parentId);
             $this->selectedRowId = $item->getKey();
-            $this->message = '已加入 1 行';
+
+            // 物料大类决定进哪张子表：加了别类的料就跟着跳过去，避免"加错表"
+            $this->category = (string) $item->category;
+            $this->message = '已加入「'.$item->categoryLabel().'」1 行';
             $this->errorMessage = '';
             $this->showAddPanel = false;
             $this->materialResults = [];
@@ -403,11 +431,14 @@ class ProjectEditor extends Component
 
     public function toggleColumn(string $column): void
     {
-        if (! array_key_exists($column, self::COLUMNS)) {
+        $valid = array_map(fn (array $field): string => (string) $field['key'], BomCategorySchema::fields($this->category));
+
+        if (! in_array($column, $valid, true)) {
             return;
         }
 
-        $hidden = $this->hiddenColumns;
+        $all = $this->hiddenColumns;
+        $hidden = $all[$this->category] ?? [];
 
         if (in_array($column, $hidden, true)) {
             $hidden = array_values(array_diff($hidden, [$column]));
@@ -415,13 +446,14 @@ class ProjectEditor extends Component
             $hidden[] = $column;
         }
 
-        $this->hiddenColumns = $hidden;
-        session(['ebom.bom.hidden_columns' => $hidden]);
+        $all[$this->category] = $hidden;
+        $this->hiddenColumns = $all;
+        session(['ebom.bom.hidden_columns' => $all]);
     }
 
     public function showColumn(string $column): bool
     {
-        return ! in_array($column, $this->hiddenColumns, true);
+        return ! in_array($column, $this->hiddenColumns[$this->category] ?? [], true);
     }
 
     public function setTargetQuantity(string $value): void
@@ -436,40 +468,47 @@ class ProjectEditor extends Component
     }
 
     /**
-     * 导出当前表格（UTF-8 BOM，Excel 直接打开不乱码）。
+     * 导出当前子表（UTF-8 BOM，Excel 直接打开不乱码）。
+     *
+     * 表头取 config/bom-categories.php 的定义，所以电子料导出的就是
+     * 序号/位号/内部料号/名称(Comment)/封装/规格(Description)/数量… 这一套。
      */
     public function exportCsv()
     {
         $this->authorizeBom('bom.export');
 
-        $rows = $this->rows();
+        $fields = BomCategorySchema::fields($this->category);
 
         $handle = fopen('php://temp', 'r+');
         fwrite($handle, "\xEF\xBB\xBF");
-        fputcsv($handle, ['行号', '层级', '位号', '内部料号', '物料名称', '规格', '材料大类', '品牌', 'MPN', '供应商', '供应商编码', '厂商条码', '封装', '用量', '单位', '损耗率%', '单价', '金额']);
+        fputcsv($handle, array_map(fn (array $field): string => (string) $field['label'], $fields));
 
-        foreach ($rows as $row) {
-            $material = $row->material;
-            fputcsv($handle, [
-                $row->line_no,
-                $row->level,
-                implode(',', $row->designators ?? []),
-                $material?->display_part_number,
-                $material?->name,
-                $material?->spec_text,
-                $material?->category?->name,
-                $material?->brand?->name,
-                $material?->mpns->first()?->mpn,
-                $row->supplier?->name ?? $row->material?->defaultSupplier?->name,
-                $row->effectiveSupplierPart()?->spn,
-                $material?->primaryBarcode?->value,
-                $material?->package,
-                $row->quantity,
-                $row->unit,
-                $row->attrition,
-                $row->effectiveUnitPrice(),
-                $row->amount($this->targetQuantity),
-            ]);
+        foreach ($this->rows() as $row) {
+            $line = [];
+
+            foreach ($fields as $field) {
+                $key = (string) $field['key'];
+                $value = $key === 'designator'
+                    ? implode(',', $row->designators ?? [])
+                    : $row->columnValue($key, $this->targetQuantity);
+
+                if (is_bool($value)) {
+                    $value = $value ? '是' : '否';
+                } elseif (is_array($value)) {
+                    $value = implode(',', $value);
+                } else {
+                    $value = $value === null ? '' : (string) $value;
+                }
+
+                // 防公式注入：Excel 会把 = + - @ 开头的文本当公式
+                if ($value !== '' && preg_match('/^[=+\-@]/', $value)) {
+                    $value = "'".$value;
+                }
+
+                $line[] = $value;
+            }
+
+            fputcsv($handle, $line);
         }
 
         rewind($handle);
@@ -480,7 +519,7 @@ class ProjectEditor extends Component
             function () use ($csv): void {
                 echo $csv;
             },
-            'bom-'.$this->project->id.'-'.date('Ymd-His').'.csv',
+            'bom-'.$this->project->id.'-'.$this->category.'-'.date('Ymd-His').'.csv',
             ['Content-Type' => 'text/csv; charset=UTF-8']
         );
     }
@@ -506,7 +545,8 @@ class ProjectEditor extends Component
     {
         return BomItem::query()
             ->where('project_id', $this->project->getKey())
-            ->with(['material.category', 'material.brand', 'material.mpns', 'material.primaryBarcode', 'material.defaultSupplier', 'material.defaultSupplierPart', 'material.supplierParts.supplier', 'supplier', 'supplierPart.supplier'])
+            ->where('category', $this->category)
+            ->with(['material.category', 'material.brand', 'material.mpns.manufacturer', 'material.primaryBarcode', 'material.defaultSupplier', 'material.defaultSupplierPart', 'material.supplierParts.supplier', 'supplier', 'supplierPart.supplier'])
             ->orderBy('line_no')
             ->get();
     }
@@ -518,14 +558,37 @@ class ProjectEditor extends Component
         $summary = $this->rowsService()->summary($this->project, $this->targetQuantity);
         $cost = $this->rowsService()->cost($this->project, $this->targetQuantity, $this->costMode);
 
+        $columns = BomCategorySchema::fields($this->category);
+        $hidden = $this->hiddenColumns[$this->category] ?? [];
+
+        $categoryCounts = BomItem::query()
+            ->where('project_id', $this->project->getKey())
+            ->selectRaw('category, count(*) as total')
+            ->groupBy('category')
+            ->pluck('total', 'category')
+            ->all();
+
+        $categories = BomCategorySchema::all();
+        $labels = [];
+
+        foreach ($categories as $key => $definition) {
+            $labels[$key] = ['label' => $definition['label'], 'short' => $definition['short'] ?? $definition['label']];
+        }
+
         return view('electronics-bom::livewire.project-editor', [
             'rows' => $rows,
             'issues' => $issues,
             'summary' => $summary,
             'cost' => $cost,
             'suppliers' => Supplier::query()->orderBy('name')->get(['id', 'name', 'code']),
-            'columns' => self::COLUMNS,
-            'visible' => array_values(array_diff(array_keys(self::COLUMNS), $this->hiddenColumns)),
+            'categories' => $labels,
+            'categoryCounts' => $categoryCounts,
+            'categoryDescription' => (string) (BomCategorySchema::get($this->category)['description'] ?? ''),
+            'columns' => $columns,
+            'visible' => array_values(array_filter(array_map(
+                fn (array $field): string => (string) $field['key'],
+                $columns
+            ), fn (string $key): bool => ! in_array($key, $hidden, true))),
             'selectedRow' => $this->selectedRowId ? $rows->firstWhere('id', $this->selectedRowId) : null,
             'blockingCount' => count(array_filter($issues, fn (array $issue): bool => $issue['level'] === 'blocking')),
             'warningCount' => count(array_filter($issues, fn (array $issue): bool => $issue['level'] === 'warning')),

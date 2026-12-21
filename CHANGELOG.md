@@ -6,6 +6,37 @@
 
 ---
 
+## [2.1.0] - 2026-12-21
+
+### 新增：六类 BOM 子表
+
+- 现有 BOM 条目增加 `category`（electronic / plastic / hardware / assembly / auxiliary / packaging）与六类专属字段；同一工程内六表并列，行号按子表各自编号，结构树、移动/缩进、成本与汇总都按类别隔离
+- 字段字典 `config/bom-categories.php`：电子料 24 列、塑胶 16、五金 15、部件 10、辅料 9、包装 10，全部为行业通用字段
+- 迁移 `2026_12_21_000001_add_six_category_fields_to_bom_items`（核心列 + 索引 + 按分类树根编码回填）、`2026_12_21_000002_add_eda_union_fields_to_bom_items`（九个 EDA 并集列，均可空）
+
+### 新增：多 EDA 并集表头与自动识别导入
+
+- `config/bom-eda-profiles.php`：Altium Designer / KiCad / OrCAD-Allegro / PADS / 立创EDA / Xpedition / generic 七套 profile，含表头别名与识别权重
+- `Support\EdaBomProfiles`：表头规范化、按特征列打分识别、列映射（mapping / unmapped / missing）
+- 导入向导新增「PCB 软件 BOM」模式：可选自动识别或指定工具，预览列映射与前 5 行样例，未映射列原样存入 `attrs.extras`
+- 电子料**封装（Footprint）与规格（Description）保持两列**；所有列允许为空，任一软件导出的 BOM 都能整列导入
+
+### 新增：六表 Excel 导出
+
+- `ExportFileService::excelSixSheets()` 一次导出六个 sheet；表头可选「并集」或「Altium 列名」两种风格，供不同软件回灌
+
+### 变更
+
+- 工程详情页改为六个类别页签；列设置、CSV 导出、添加物料按当前子表进行，添加他类物料自动跳转到对应页签
+- **升级后必须重新发布视图**：`php artisan vendor:publish --tag=ebom-views --force && php artisan view:clear`，再 `php artisan migrate`；否则旧发布视图会因字段结构变化报错
+
+### 验证
+
+- 156 tests / 673 assertions 全绿（新增 `tests/Feature/BomSixCategoryTest.php` 10 用例，覆盖六类字段、分表编号、六工具识别、Altium/KiCad/OrCAD 导入与六 sheet 导出）
+- 宿主实测：`/bom/projects/2` 六页签与 24 列并集表头正常，`?cat=plastic` 切换后显示塑胶 16 列表头与空态，`/bom/import` EDA 模式可选工具与目标子表
+
+---
+
 ## [Unreleased]
 
 ### 已实现

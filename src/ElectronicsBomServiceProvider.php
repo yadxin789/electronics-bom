@@ -72,6 +72,18 @@ class ElectronicsBomServiceProvider extends ServiceProvider
             'electronics-bom'
         );
 
+        // 产品 BOM 六类子表的字段字典（电子/塑胶/五金/部件/辅料/包装）
+        $this->mergeConfigFrom(
+            __DIR__.'/../config/bom-categories.php',
+            'bom-categories'
+        );
+
+        // 主流 EDA 的 BOM 列名档案（Altium / KiCad / OrCAD / PADS / 立创EDA / Xpedition）
+        $this->mergeConfigFrom(
+            __DIR__.'/../config/bom-eda-profiles.php',
+            'bom-eda-profiles'
+        );
+
         $this->app->singleton(SettingService::class);
     }
 
@@ -230,6 +242,8 @@ class ElectronicsBomServiceProvider extends ServiceProvider
 
         $this->publishes([
             __DIR__.'/../config/electronics-bom.php' => $this->app->configPath('electronics-bom.php'),
+            __DIR__.'/../config/bom-categories.php' => $this->app->configPath('bom-categories.php'),
+            __DIR__.'/../config/bom-eda-profiles.php' => $this->app->configPath('bom-eda-profiles.php'),
         ], 'ebom-config');
 
         $this->publishes([

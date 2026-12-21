@@ -2,7 +2,9 @@
 
 namespace ElectronicsBom\Services;
 
+use ElectronicsBom\Models\BomItem;
 use ElectronicsBom\Models\BomProject;
+use ElectronicsBom\Support\BomCategorySchema;
 use ElectronicsBom\Support\FeatureGate;
 use Illuminate\Support\Facades\File;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -50,6 +52,112 @@ class ExportFileService
 
         return $path;
     }
+
+    /**
+     * 标准六类 BOM：一个 xlsx 六个 sheet（电子/塑胶/五金/部件/辅料/包装），
+     * 每张表用自己那一套表头，行按项目号归属自然分组。
+     *
+     * @param  string  $style  union = 并集表头；altium = 把电子料表头换成 Altium 叫法
+     */
+    public function excelSixSheets(BomProject $project, string $style = 'union', float $targetQty = 1): string
+    {
+        app(FeatureGate::class)->assertEnabled('excel_export');
+
+        $spreadsheet = new Spreadsheet();
+        $spreadsheet->removeSheetByIndex(0);
+
+        $items = BomItem::query()
+            ->where('project_id', $project->getKey())
+            ->with(['material.category', 'material.brand', 'material.mpns.manufacturer', 'supplierPart.supplier', 'supplier'])
+            ->orderBy('line_no')
+            ->get()
+            ->groupBy('category');
+
+        $altiumLabels = [
+            'designator' => 'Designator',
+            'part_number' => 'Part Number',
+            'value' => 'Comment',
+            'footprint' => 'Footprint',
+            'spec' => 'Description',
+            'datasheet' => 'Datasheet',
+            'device_type' => 'Part Type',
+            'library_ref' => 'Library Reference',
+            'sheet_name' => 'Sheet Name',
+            'quantity' => 'Quantity',
+            'unit' => 'Unit',
+            'mount_type' => 'Assembly',
+            'side' => 'Layer',
+            'manufacturer' => 'Manufacturer',
+            'mpn' => 'Manufacturer Part Number',
+            'alt_mpn' => 'Manufacturer Part Number 2',
+            'supplier' => 'Supplier',
+            'spn' => 'Supplier Part Number',
+            'supplier2' => 'Supplier 2',
+            'spn2' => 'Supplier Part Number 2',
+            'unit_price' => 'Unit Price',
+            'source_tool' => 'Source Tool',
+            'notes' => 'Notes',
+        ];
+
+        foreach (BomCategorySchema::keys() as $category) {
+            $definition = BomCategorySchema::get($category);
+            $fields = BomCategorySchema::fields($category);
+
+            $sheet = $spreadsheet->createSheet();
+            $sheet->setTitle(mb_substr((string) ($definition['label'] ?? $category), 0, 31));
+
+            $column = 1;
+
+            foreach ($fields as $field) {
+                $key = (string) $field['key'];
+                $label = (string) $field['label'];
+
+                if ($style === 'altium' && $category === BomItem::CATEGORY_ELECTRONIC && isset($altiumLabels[$key])) {
+                    $label = $altiumLabels[$key];
+                }
+
+                $sheet->setCellValue([$column, 1], $label);
+                $sheet->getStyle([$column, 1])->getFont()->setBold(true);
+                $sheet->getColumnDimensionByColumn($column)->setWidth(max(10, min(40, mb_strlen($label) * 1.6 + 4)));
+                $column++;
+            }
+
+            $rowIndex = 2;
+
+            foreach ($items->get($category, collect()) as $item) {
+                $column = 1;
+
+                foreach ($fields as $field) {
+                    $key = (string) $field['key'];
+
+                    $value = $key === 'designator'
+                        ? implode(',', $item->designators ?? [])
+                        : $item->columnValue($key, $targetQty);
+
+                    if (is_array($value)) {
+                        $value = implode(',', $value);
+                    } elseif (is_bool($value)) {
+                        $value = $value ? '是' : '否';
+                    }
+
+                    $sheet->setCellValue([$column, $rowIndex], $value === null ? null : (string) $value);
+                    $column++;
+                }
+
+                $rowIndex++;
+            }
+
+            $sheet->freezePane('A2');
+        }
+
+        $spreadsheet->setActiveSheetIndex(0);
+
+        $path = $this->path('xlsx');
+        (new Xlsx($spreadsheet))->save($path);
+
+        return $path;
+    }
+
 
     public function pdf(BomProject $project, string $type = 'quote', float $targetQty = 1): string
     {

@@ -6,15 +6,24 @@ use ElectronicsBom\Exceptions\ImportRejected;
 use ElectronicsBom\Models\BomItem;
 use ElectronicsBom\Models\BomProject;
 use ElectronicsBom\Models\Material;
+use ElectronicsBom\Models\MaterialCategory;
+use ElectronicsBom\Models\MaterialMpn;
 use ElectronicsBom\Models\QuoteTier;
+use ElectronicsBom\Support\BomCategorySchema;
+use ElectronicsBom\Support\EdaBomProfiles;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx as XlsxReader;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use RuntimeException;
 use Throwable;
 use ZipArchive;
 
 /**
  * 导入（D14）：映射可配、逐行报错不整批失败；支持 Excel/CSV 文件与 JSON 行数组。
+ *
+ * EDA 直导：电子料表头是多套 PCB 软件的并集，按 config/bom-eda-profiles.php
+ * 自动识别来源（Altium / KiCad / OrCAD / PADS / 立创EDA / Xpedition）并逐列对位，
+ * 认不出的列原样存进该行 attrs.extras，不丢数据。
  */
 class BomImportService
 {
@@ -31,6 +40,7 @@ class BomImportService
         'unit_price' => ['unit_price', '单价', '报价单价', '价格', 'price'],
     ];
 
+
     /**
      * 解析 xlsx / csv 文件为首行表头 + 数据行数组。
      *
@@ -45,11 +55,7 @@ class BomImportService
      */
     public function rowsFromFile(string $path, ?string $originalName = null): array
     {
-        $extension = $this->guardFile($path, $originalName);
-
-        $matrix = $extension === 'csv'
-            ? $this->readCsv($path)
-            : $this->readXlsx($path);
+        $matrix = $this->matrixFromFile($path, $originalName);
 
         if ($matrix === [] || ($matrix[0] ?? []) === []) {
             return [];
@@ -60,6 +66,52 @@ class BomImportService
             array_shift($matrix)
         );
 
+        return $this->rowsFromMatrix($matrix, $headers);
+    }
+
+    /**
+     * 原样返回表头 + 数据行（不去别名），Altium 列识别需要真实表头。
+     *
+     * @return array{headers: array<int, string>, rows: array<int, array<int, mixed>>}
+     */
+    public function matrixWithHeaders(string $path, ?string $originalName = null): array
+    {
+        $matrix = $this->matrixFromFile($path, $originalName);
+
+        if ($matrix === [] || ($matrix[0] ?? []) === []) {
+            return ['headers' => [], 'rows' => []];
+        }
+
+        $headers = array_map(fn ($value): string => trim((string) $value), array_shift($matrix));
+
+        $maxRows = $this->limit('max_rows', 5000);
+
+        if (count($matrix) > $maxRows) {
+            throw new ImportRejected("数据行超过上限（{$maxRows} 行），请拆分文件后分次导入。");
+        }
+
+        return ['headers' => $headers, 'rows' => $matrix];
+    }
+
+    /**
+     * @return array<int, array<int, mixed>>
+     */
+    protected function matrixFromFile(string $path, ?string $originalName = null): array
+    {
+        $extension = $this->guardFile($path, $originalName);
+
+        return $extension === 'csv'
+            ? $this->readCsv($path)
+            : $this->readXlsx($path);
+    }
+
+    /**
+     * @param  array<int, array<int, mixed>>  $matrix
+     * @param  array<int, string>  $headers
+     * @return array<int, array<string, mixed>>
+     */
+    protected function rowsFromMatrix(array $matrix, array $headers): array
+    {
         $maxRows = $this->limit('max_rows', 5000);
 
         if (count($matrix) > $maxRows) {
@@ -350,5 +402,420 @@ class BomImportService
         }
 
         return ['imported' => $imported, 'errors' => $errors];
+    }
+
+    /**
+     * 预览 EDA 导出的 BOM：猜来源工具、给出列映射与前几行样例，不落库。
+     *
+     * @return array<string, mixed>
+     */
+    public function previewEdaFile(string $path, ?string $originalName = null, ?string $tool = null): array
+    {
+        $matrix = $this->matrixWithHeaders($path, $originalName);
+        $headers = $matrix['headers'];
+
+        if ($headers === []) {
+            return [
+                'headers' => [],
+                'tool' => 'generic',
+                'label' => EdaBomProfiles::label('generic'),
+                'score' => 0,
+                'mapping' => [],
+                'unmapped' => [],
+                'missing' => [],
+                'usable' => false,
+                'sample' => [],
+            ];
+        }
+
+        $detected = ($tool === null || $tool === '' || $tool === 'auto')
+            ? EdaBomProfiles::detect($headers)
+            : ['tool' => $tool, 'label' => EdaBomProfiles::label($tool), 'score' => 0];
+
+        $map = EdaBomProfiles::mapping($detected['tool'], $headers);
+
+        $sample = [];
+
+        foreach (array_slice($matrix['rows'], 0, 5) as $line) {
+            $assoc = [];
+
+            foreach ($headers as $index => $header) {
+                if ($header === '') {
+                    continue;
+                }
+
+                $assoc[$header] = $line[$index] ?? null;
+            }
+
+            $sample[] = $assoc;
+        }
+
+        return [
+            'headers' => $headers,
+            'tool' => $detected['tool'],
+            'label' => $detected['label'] ?? EdaBomProfiles::label($detected['tool']),
+            'score' => $detected['score'] ?? 0,
+            'mapping' => $map['mapping'],
+            'unmapped' => $map['unmapped'],
+            'missing' => $map['missing'],
+            'usable' => EdaBomProfiles::isUsable($map['mapping']),
+            'sample' => $sample,
+        ];
+    }
+
+    /**
+     * 从 EDA 文件直接导入某个子表（默认电子料）。
+     *
+     * @return array{imported: int, created: int, updated: int, errors: array<int, string>, tool: string, tool_label: string, unmapped: array<int, string>}
+     */
+    public function importEdaFile(
+        BomProject $project,
+        string $path,
+        ?string $originalName = null,
+        string $tool = 'auto',
+        string $category = BomItem::CATEGORY_ELECTRONIC,
+    ): array {
+        if ($project->isReadOnly()) {
+            throw new ImportRejected('工程已发布或归档，只读；如需修改请走变更单。');
+        }
+
+        if (! BomCategorySchema::has($category)) {
+            throw new ImportRejected('未知的 BOM 子表：'.$category);
+        }
+
+        $matrix = $this->matrixWithHeaders($path, $originalName);
+
+        if (($matrix['headers'] ?? []) === []) {
+            throw new ImportRejected('未读取到表头，请检查首行是否为列名。');
+        }
+
+        $detected = ($tool === '' || $tool === 'auto')
+            ? EdaBomProfiles::detect($matrix['headers'])
+            : ['tool' => $tool];
+
+        $map = EdaBomProfiles::mapping($detected['tool'], $matrix['headers']);
+
+        if (! EdaBomProfiles::isUsable($map['mapping'])) {
+            throw new ImportRejected('没有认出位号 / 名称 / 封装列，请确认这是 PCB 软件导出的 BOM，或改用标准导入并手工映射。');
+        }
+
+        $rows = [];
+
+        foreach ($matrix['rows'] as $line) {
+            if (implode('', array_map('strval', $line)) === '') {
+                continue;
+            }
+
+            $assoc = [];
+
+            foreach ($matrix['headers'] as $index => $header) {
+                if ($header === '') {
+                    continue;
+                }
+
+                $assoc[$header] = $line[$index] ?? null;
+            }
+
+            $rows[] = $assoc;
+        }
+
+        return $this->importEdaRows($project, $rows, $map['mapping'], $map['unmapped'], $detected['tool'], $category);
+    }
+
+    /**
+     * 按已确定的列映射导入 EDA 行（预留给"手工改映射后再导"的场景）。
+     *
+     * @param  array<int, array<string, mixed>>  $rows       以真实表头为键
+     * @param  array<string, string>  $mapping               统一字段 => 真实表头
+     * @param  array<int, string>  $unmapped                 没对上的真实表头，原样进 attrs.extras
+     * @return array{imported: int, created: int, updated: int, errors: array<int, string>, tool: string, tool_label: string, unmapped: array<int, string>}
+     */
+    public function importEdaRows(
+        BomProject $project,
+        array $rows,
+        array $mapping,
+        array $unmapped = [],
+        string $tool = 'generic',
+        string $category = BomItem::CATEGORY_ELECTRONIC,
+    ): array {
+        $fields = array_column(BomCategorySchema::fields($category), 'key');
+        $has = static fn (string $key): bool => in_array($key, $fields, true);
+
+        $rowsService = app(BomRowsService::class);
+        $designatorService = app(DesignatorService::class);
+
+        $imported = 0;
+        $created = 0;
+        $updated = 0;
+        $errors = [];
+
+        $columnKeys = ['value', 'footprint', 'spec', 'datasheet', 'device_type', 'library_ref', 'sheet_name', 'mount_type', 'side', 'alt_mpn', 'supplier2', 'spn2', 'notes', 'unit'];
+
+        foreach ($rows as $index => $row) {
+            $line = $index + 2; // 第 1 行是表头
+
+            $get = static function (string $key) use ($row, $mapping): string {
+                $header = $mapping[$key] ?? null;
+
+                return $header === null ? '' : trim((string) ($row[$header] ?? ''));
+            };
+
+            $designatorRaw = $get('designator');
+            $value = $get('value');
+            $footprint = $get('footprint');
+            $spec = $get('spec');
+            $partNumber = $get('part_number');
+            $mpn = $get('mpn');
+
+            if ($designatorRaw === '' && $value === '' && $partNumber === '' && $mpn === '') {
+                continue;
+            }
+
+            try {
+                $material = $this->resolveEdaMaterial($category, $partNumber, $value, $footprint, $spec, $mpn, $created);
+
+                if ($mpn !== '') {
+                    MaterialMpn::firstOrCreate(['material_id' => $material->getKey(), 'mpn' => $mpn]);
+                }
+
+                $designatorList = $designatorService->normalize($designatorRaw);
+                $quantity = $this->parseQuantity($get('quantity'));
+
+                $item = null;
+
+                if ($designatorList !== []) {
+                    $item = BomItem::query()
+                        ->where('project_id', $project->getKey())
+                        ->where('category', $category)
+                        ->get()
+                        ->first(static fn (BomItem $candidate): bool => (array) $candidate->designators === $designatorList);
+                } else {
+                    $item = BomItem::query()
+                        ->where('project_id', $project->getKey())
+                        ->where('category', $category)
+                        ->where('material_id', $material->getKey())
+                        ->where('value', $value !== '' ? $value : null)
+                        ->first();
+                }
+
+                $payload = [
+                    'material_id' => $material->getKey(),
+                    'category' => $category,
+                    'quantity' => $quantity,
+                    'designators' => $designatorList,
+                    'source_tool' => $tool,
+                ];
+
+                foreach ($columnKeys as $key) {
+                    if (! $has($key)) {
+                        continue;
+                    }
+
+                    $columnValue = $get($key);
+
+                    if ($key === 'mount_type') {
+                        $columnValue = $this->normalizeMountType($columnValue);
+                    } elseif ($key === 'side') {
+                        $columnValue = $this->normalizeSide($columnValue);
+                    }
+
+                    if ($columnValue !== '') {
+                        $payload[$key] = $columnValue;
+                    }
+                }
+
+                $price = $get('unit_price');
+
+                if ($has('unit_price') && is_numeric($price) && (float) $price > 0) {
+                    $payload['unit_price'] = (float) $price;
+                }
+
+                $attrs = (array) ($item?->attrs ?? []);
+
+                foreach (['mpn' => $mpn, 'manufacturer' => $get('manufacturer'), 'supplier' => $get('supplier'), 'spn' => $get('spn')] as $key => $val) {
+                    if ($val !== '') {
+                        $attrs[$key] = $val;
+                    }
+                }
+
+                $extras = (array) ($attrs['extras'] ?? []);
+
+                foreach ($unmapped as $header) {
+                    $val = trim((string) ($row[$header] ?? ''));
+
+                    if ($val !== '') {
+                        $extras[$header] = $val;
+                    }
+                }
+
+                if ($extras !== []) {
+                    $attrs['extras'] = $extras;
+                }
+
+                if ($attrs !== []) {
+                    $payload['attrs'] = $attrs;
+                }
+
+                if ($item !== null) {
+                    $item->update($payload);
+                    $updated++;
+                } else {
+                    BomItem::create($payload + ['project_id' => $project->getKey()]);
+                }
+
+                $imported++;
+            } catch (Throwable $exception) {
+                $errors[] = "第 {$line} 行：{$exception->getMessage()}";
+            }
+        }
+
+        $rowsService->renumber($project);
+
+        return [
+            'imported' => $imported,
+            'created' => $created,
+            'updated' => $updated,
+            'errors' => $errors,
+            'tool' => $tool,
+            'tool_label' => EdaBomProfiles::label($tool),
+            'unmapped' => $unmapped,
+        ];
+    }
+
+    /**
+     * 找或建 EDA 行的物料：内部料号 > MPN > 名称+封装，最后按自动编码新建。
+     */
+    protected function resolveEdaMaterial(
+        string $category,
+        string $partNumber,
+        string $value,
+        string $footprint,
+        string $spec,
+        string $mpn,
+        int &$created,
+    ): Material {
+        $material = null;
+
+        if ($partNumber !== '') {
+            $material = Material::query()->where('part_number', strtoupper($partNumber))->first();
+        }
+
+        if (! $material && $mpn !== '') {
+            $material = Material::query()
+                ->whereHas('mpns', static fn ($query) => $query->where('mpn', $mpn))
+                ->first();
+        }
+
+        if (! $material && $value !== '') {
+            $material = Material::query()
+                ->where('name', $value)
+                ->when($footprint !== '', static fn ($query) => $query->where('package', $footprint))
+                ->first();
+        }
+
+        if ($material) {
+            return $material;
+        }
+
+        $categoryModel = $this->materialCategoryFor($category);
+
+        $payload = [
+            'name' => $value !== '' ? $value : ($mpn !== '' ? $mpn : '未命名器件'),
+            'category_id' => $categoryModel->getKey(),
+            'unit' => 'pcs',
+            'source_system' => 'eda',
+        ];
+
+        if ($footprint !== '') {
+            $payload['package'] = $footprint;
+        }
+
+        if ($spec !== '') {
+            $payload['spec_text'] = mb_substr($spec, 0, 250);
+        }
+
+        if ($partNumber !== '') {
+            $payload['part_number'] = $partNumber;
+        }
+
+        $service = app(MaterialService::class);
+
+        try {
+            $material = $service->create($payload);
+        } catch (RuntimeException) {
+            // 外部料号不符合本厂编码规则时退回自动编码，原值仍在 BOM 行的 attrs 里
+            unset($payload['part_number']);
+
+            $material = $service->create($payload);
+        }
+
+        $created++;
+
+        return $material;
+    }
+
+    /**
+     * @var array<string, MaterialCategory>
+     */
+    protected array $materialCategories = [];
+
+    protected function materialCategoryFor(string $bomCategory): MaterialCategory
+    {
+        if (isset($this->materialCategories[$bomCategory])) {
+            return $this->materialCategories[$bomCategory];
+        }
+
+        $definition = BomCategorySchema::get($bomCategory);
+        $major = (string) ($definition['major'] ?? 'EL');
+        $configured = (string) ($definition['material_category'] ?? '');
+
+        $category = $configured !== ''
+            ? MaterialCategory::query()->where('path', $configured)->first()
+            : null;
+
+        $category ??= MaterialCategory::query()
+            ->where('path', 'like', $major.'/%/%')
+            ->orderBy('path')
+            ->first();
+
+        if (! $category) {
+            throw new RuntimeException("找不到 {$major} 的物料分类，请先执行 ebom:seed-categories");
+        }
+
+        return $this->materialCategories[$bomCategory] = $category;
+    }
+
+    protected function parseQuantity(string $raw): float
+    {
+        $raw = str_replace([',', ' '], '', $raw);
+        $quantity = is_numeric($raw) ? (float) $raw : 1.0;
+
+        return $quantity > 0 ? $quantity : 1.0;
+    }
+
+    protected function normalizeMountType(string $raw): string
+    {
+        $value = mb_strtolower(trim($raw));
+
+        return match (true) {
+            $value === '' => '',
+            str_contains($value, 'smt'), str_contains($value, 'smd'), str_contains($value, 'top'), str_contains($value, 'bottom'), str_contains($value, '贴片') => 'SMT',
+            str_contains($value, 'dip'), str_contains($value, 'tht'), str_contains($value, '插件') => 'DIP',
+            str_contains($value, 'hand'), str_contains($value, '手焊') => 'HAND',
+            str_contains($value, 'assembly'), str_contains($value, '组装') => 'ASSEMBLY',
+            default => '',
+        };
+    }
+
+    protected function normalizeSide(string $raw): string
+    {
+        $value = mb_strtolower(trim($raw));
+
+        return match (true) {
+            $value === '' => '',
+            str_contains($value, 'bottom'), str_contains($value, 'bot'), str_contains($value, '底') => 'BOTTOM',
+            str_contains($value, 'top'), str_contains($value, '顶') => 'TOP',
+            default => '',
+        };
     }
 }
