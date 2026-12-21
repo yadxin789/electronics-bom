@@ -3,6 +3,7 @@
 namespace ElectronicsBom;
 
 use ElectronicsBom\Console\DemoCheckCommand;
+use ElectronicsBom\Console\DemoDataCommand;
 use ElectronicsBom\Console\InstallCommand;
 use ElectronicsBom\Console\MigrateDocumentsCommand;
 use ElectronicsBom\Console\PurgeDocumentsCommand;
@@ -120,6 +121,7 @@ class ElectronicsBomServiceProvider extends ServiceProvider
                 SearchBenchmarkCommand::class,
                 UpgradeV2Command::class,
                 DemoCheckCommand::class,
+                DemoDataCommand::class,
             ]);
         }
 

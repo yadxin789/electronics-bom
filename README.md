@@ -207,6 +207,7 @@ return [
 | `php artisan ebom:upgrade-v2 [--dry-run]` | 0.4.x → 2.0 升级：迁移、分类种子、行号回填、附件迁移、索引重建（幂等） |
 | `php artisan ebom:demo-check` | 端到端八步自检（分类/取号/建 BOM/校验/成本/发布快照/换料 ECN/文档与标签搜索） |
 | `php artisan ebom:seed-categories` | 写入 6 大类 / 38 中类 / 115 小类分类目录（幂等） |
+| `php artisan ebom:demo-data [--project=] [--name=] [--reset]` | 建/复用六表示范工程并写入 44 行虚拟演示数据（电子 18 / 塑胶 6 / 五金 5 / 部件 4 / 辅料 5 / 包装 6） |
 | `php artisan ebom:search-rebuild` / `ebom:search-benchmark` | 重建全文索引 / 2 万物料压测 P50·P95 |
 | `php artisan ebom:migrate-documents` / `ebom:documents-purge` | 历史附件迁移 / 回收站物理清理 |
 
