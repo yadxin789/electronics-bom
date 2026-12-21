@@ -89,9 +89,11 @@ return [
         ['path' => 'PL/05/01', 'patterns' => ['镜片', '透镜', '视窗', 'lens', 'window']],
         ['path' => 'PL/04/01', 'patterns' => ['机芯架', '骨架', '主体架', 'chassis', 'main frame']],
         ['path' => 'PL/04/02', 'patterns' => ['PCB 支架', 'PCB支架', '板支架', '板托', 'pcb (support|bracket|holder)', 'board support']],
-        ['path' => 'PL/04/03', 'patterns' => ['胶柱', '塑胶柱', '卡扣', '卡勾', '卡钩', 'boss', 'clip', 'snap']],
+        ['path' => 'PL/04/04', 'patterns' => ['卡扣', '卡勾', '卡钩', '卡子', '卡爪', 'snap ?fit', '\\bclip\\b']],
+        ['path' => 'PL/04/03', 'patterns' => ['胶柱', '塑胶柱', '热熔柱', '\\bboss\\b']],
         ['path' => 'PL/06/02', 'patterns' => ['装饰圈', '装饰环', '装饰件', '装饰盖', 'decorative (ring|trim)', 'trim ring']],
-        ['path' => 'PL/06/03', 'patterns' => ['胶塞', '塞子', '堵头', '脚垫', '胶垫', '硅胶垫', '垫脚', 'plug', 'grommet', 'foot pad']],
+        ['path' => 'PL/06/04', 'patterns' => ['脚垫', '垫脚', '机脚', '胶垫', '防滑垫', 'foot ?pad', 'rubber foot']],
+        ['path' => 'PL/06/03', 'patterns' => ['胶塞', '塞子', '堵头', '\\bplug\\b', 'grommet']],
         ['path' => 'PL/06/01', 'patterns' => ['热缩管', '热缩', 'heat ?shrink']],
     ],
 

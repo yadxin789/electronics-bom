@@ -8,6 +8,7 @@ use ElectronicsBom\Models\Material;
 use ElectronicsBom\Models\MaterialCategory;
 use ElectronicsBom\Support\BomCategorySchema;
 use ElectronicsBom\Support\DemoBomCatalog;
+use ElectronicsBom\Support\MaterialClassifier;
 use RuntimeException;
 
 /**
@@ -60,7 +61,18 @@ class DemoBomSeeder
                     ? (DemoBomCatalog::electronicMeta()[$name] ?? null)
                     : null;
 
-                $material = $this->material($category, $name, $row, $stats, $meta[0] ?? null);
+                $material = $this->material(
+                    $category,
+                    $name,
+                    $row,
+                    $stats,
+                    $row['category_path'] ?? ($meta[0] ?? null) ?? MaterialClassifier::classify($category, [
+                        $name,
+                        (string) ($row['spec'] ?? ''),
+                        (string) ($row['footprint'] ?? ''),
+                        (string) ($row['mpn'] ?? ''),
+                    ])
+                );
 
                 $payload = [
                     'project_id' => $project->getKey(),

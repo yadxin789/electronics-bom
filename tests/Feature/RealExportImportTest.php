@@ -162,7 +162,7 @@ class RealExportImportTest extends TestCase
         $this->assertSame(0, $preview['rows'][0]['index']);
         $this->assertSame(2, $preview['rows'][0]['line']);
         $this->assertSame('PL/01/01', $preview['rows'][0]['guess'], '上壳应自动归到面壳');
-        $this->assertSame('PL/06/03', $preview['rows'][1]['guess'], '脚垫应自动归到胶垫/胶塞');
+        $this->assertSame('PL/06/04', $preview['rows'][1]['guess'], '脚垫应自动归到脚垫小类');
         $this->assertNull($preview['rows'][2]['guess'], '描述里没有部位词时应标为未识别');
         $this->assertSame('PL-PSU120-99', $preview['rows'][2]['part_number']);
 
