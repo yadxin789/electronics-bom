@@ -279,8 +279,8 @@
 - [x] **SEC-05** 体积与行数上限生效：默认 5 MB / 5000 行，超限整份拒绝并在界面显示原因（`ImportHardeningTest` 两例 + 界面提示已同步）
 - [x] **SEC-06** CSV 输入不与 xlsx 共用解析器：独立 `fgetcsv`，自动识别 `,` / `;` / 制表符并去 UTF-8 BOM，不触碰 XML 解析
 - [x] **SEC-07** 导出路径不读外部资源：只写 xlsx，不调用 HTML writer、不加载外部图片（`SSRF` / `XSS` 类公告在本包写路径上不成立）
-- [x] **SEC-08** 剩余风险与移除条件写进 `INSTALL.md`：Livewire 客户端 DOM XSS 只能靠宿主 CSP 兜底；升级阈值为 `livewire ≥ 3.8.3`（或 `4.3.4`）、`phpspreadsheet ≥ 5.9.1`，达到后必须移除 `policy.advisories` 放行
-- [x] **SEC-09** 上游修复版本有人盯：定时任务「BOM 依赖安全公告周检」每周一 10:17 自动查 Packagist，命中阈值就报版本与升级动作（2026-12-17 创建）
+- [x] **SEC-08** 剩余风险与移除条件写进 `INSTALL.md`：2026-12-21 已升级到修复版（livewire `^3.8.3`→3.8.15、phpspreadsheet `^5.9.1`→5.13.0），原 DOM XSS 公告不再适用；新剩余风险为 tcpdf `^6.11` 的 medium SSRF 公告（`PKSA-2q83-1815-s24b`），已在 `INSTALL.md` 写明只放行该 ID、PDF 路径剥离远程资源，7.x 字体/条码迁移完成后移除
+- [x] **SEC-09** 上游修复版本有人盯：定时任务「BOM 依赖安全公告周检」每周一 10:17 自动查 Packagist（2026-12-17 创建）；2026-12-21 首次命中修复版并当轮完成升级（见 `CHANGELOG.md` v2.0.1）
 
 ---
 

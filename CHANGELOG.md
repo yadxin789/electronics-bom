@@ -114,6 +114,37 @@
 
 ---
 
+## v2.0.1 - 2026-12-21
+
+### Security
+
+依赖安全公告清理（Composer 2.11.3 + 官方 Packagist 索引实测）。原 `0.4.1` 的结论「上游无修复版」已随上游发版失效，本轮直接把约束抬到修复线：
+
+- `livewire/livewire`：`^3.0` → `^3.8.3`（实装 **v3.8.15**）。修复 `PKSA-bgw4-5zmg-2njg`（客户端状态处理 DOM XSS，受影响 3.0.0-beta.1~3.8.2 / 4.0.0-beta.1~4.3.3）
+- `phpoffice/phpspreadsheet`：`^5.0` → `^5.9.1`（实装 **5.13.0**）。修复 13 条公告，含 critical `PKSA-8cfg-tzhf-fr83`（`IOFactory::load` 文件名可控 SSRF/RCE）、XXE `PKSA-zb3c-6qhx-m249` / `PKSA-96jv-mtjg-g2v8`、多条 DoS 与 HTML writer XSS
+- `guzzlehttp/guzzle`（经 `laravel/framework` 间接）：7.19.0 → **7.19.1**，修复 `PKSA-m2sm-vwsc-j9wy`（代理请求头被当作 HTTP 代理）
+- `tecnickcom/tcpdf` 保持 `^6.11`（6.11.4）：`PKSA-2q83-1815-s24b`（medium，加载远程资源跟随跳转 SSRF）只有 7.0.0 修复，而 7.x 是重写版——不再自带 `fonts/*.json`、移除 `TCPDFBarcode`，实测直接升级导致 146 用例中 4 错 2 败（PDF 字体与条码），故不在本补丁跨大版本
+
+### Added
+
+- `ExportFileService::stripRemoteResources()`：`writeHTML` 前剥离 `<img>`、`@import`、`url(http…)`，作为 TCPDF 6.x 剩余公告的兜底，保证包内 PDF 路径不会发起远程请求
+- `composer.json` 与宿主 `laravel12/composer.json` 均以 `policy.advisories.ignore-id` 只放过 `PKSA-2q83-1815-s24b`，替换原先的 `policy.advisories.block false`
+
+### Changed
+
+- 宿主验证环境 `laravel12` 移除了整体关闭公告拦截的配置，依赖同步到 livewire 3.8.15 / phpspreadsheet 5.13.0 / guzzle 7.19.1 / tcpdf 6.11.4
+- 本机 Composer 全局镜像由索引滞后的阿里云镜像改回官方 `repo.packagist.org`（旧镜像看不到 livewire 3.8.x 与 phpspreadsheet 5.10+，会误判「无修复版」）
+- `INSTALL.md` 安全公告章节按实测重写（约束、修复线、tcpdf 例外与理由），安装版本改为 `^2.0`
+
+### Verification
+
+- `php vendor\bin\phpunit`：**146 tests / 588 assertions 全绿**
+- `php artisan ebom:demo-check`：八步全部 PASS（含 Code128 + QR 条码渲染，SVG 1821 字节）
+- 宿主登录后 `/bom/projects`、`/bom/import`、`/bom/export`、`/bom/projects/2` 均 200；工程 2 导出 PDF 20716 字节、文件头 `%PDF`
+- `composer audit`：仅剩已登记放行的 tcpdf medium 一条
+
+---
+
 ## [0.4.0] - 2026-12-16
 
 ### Added

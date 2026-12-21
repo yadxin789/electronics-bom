@@ -87,6 +87,10 @@ class ExportFileService
         }
 
         $html .= '</tbody></table>';
+        // 安全：TCPDF < 7.0 在解析 HTML 时会跟随远程资源跳转（PKSA-2q83-1815-s24b，SSRF）。
+        // 本包生成的 HTML 全部经 htmlspecialchars 转义且不含图片，此处再做一次兜底剥离，
+        // 确保即使未来模板引入用户内容也无法让 TCPDF 发起远程请求。
+        $html = $this->stripRemoteResources($html);
         $pdf->writeHTML($html, true, false, true, false, '');
 
         $path = $this->path('pdf');
@@ -102,6 +106,19 @@ class ExportFileService
         return $this->snapshots->archive(
             $this->snapshots->create($project)
         );
+    }
+
+    /**
+     * 剥离 HTML 中的远程资源引用（img / @import / url(http…)），
+     * 用于规避 TCPDF < 7.0 的远程资源 SSRF 公告 PKSA-2q83-1815-s24b。
+     */
+    protected function stripRemoteResources(string $html): string
+    {
+        $html = preg_replace('/<img\b[^>]*>/i', '', $html) ?? $html;
+        $html = preg_replace('/@import\s+[^;]+;/i', '', $html) ?? $html;
+        $html = preg_replace('/url\(\s*[\'"]?\s*(?:https?:)?\/\/[^)]*\)/i', 'none', $html) ?? $html;
+
+        return $html;
     }
 
     protected function path(string $extension): string

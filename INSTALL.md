@@ -19,7 +19,7 @@
 ## 2. 安装
 
 > 本包**未上架 Packagist**，通过私有 Git 仓库（VCS）安装。需要安装方对 `github.com/yadxin789/electronics-bom` 有读取权限。
-> 已发布版本：`v0.4.0`（`main` 分支最新提交同版本内容）。
+> 已发布版本：`v2.0.1`（`main` 分支最新提交同版本内容）；旧版本线 `v0.4.x` 仅用于保留历史宿主。
 
 **第 1 步：声明仓库**
 
@@ -32,10 +32,10 @@ composer config repositories.electronics-bom vcs https://github.com/yadxin789/el
 **第 2 步：安装指定版本**
 
 ```bash
-composer require electronics-bom/electronics-bom:^0.4
+composer require electronics-bom/electronics-bom:^2.0
 ```
 
-只写 `^0.4` 时 Composer 只认 `v0.4.x` 这类 tag；想跟随 `main` 最新提交用 `dev-main`（不推荐用于生产，版本不可追溯）。
+只写 `^2.0` 时 Composer 只认 `v2.x.x` 这类 tag；想跟随 `main` 最新提交用 `dev-main`（不推荐用于生产，版本不可追溯）。
 
 **第 3 步（CI / 部署机）：无交互认证**
 
@@ -48,30 +48,29 @@ composer install --no-dev --prefer-dist
 
 GitHub 的细粒度 token 只需该仓库 `Contents: Read` 权限。凭据也可写在部署机 `~/.composer/auth.json`，注意文件权限 600 且不要入库。
 
-> **安全公告拦截（必读，否则装不上）**：Composer 2.7+ 默认按 advisory 阻断安装。实测 2026-12-17（Composer 2.11.3）：
+> **安全公告现状（必读，否则装不上）**：Composer 2.7+ 默认按 advisory 阻断安装。`2.0.1`（2026-12-21）已把两个主要依赖抬到修复版本：
 >
-> | 包 | 命中范围（含已发布的最新版） | 影响本包的位置 | 现状 |
-> |---|---|---|---|
-> | `livewire/livewire ^3.0` | 3.0.0-beta.1 ~ 3.8.2、4.0.0-beta.1 ~ 4.3.3（Packagist 当前最新为 3.7.1，几乎全命中） | 全部界面交互 | 上游未发布修复版，只能放行 + 宿主侧加 CSP |
-> | `phpoffice/phpspreadsheet ^5.0` | 4.0.0 ~ 5.9.0（当前最新 5.3.0） | 导出写 xlsx、导入读 xlsx | 上游未发布修复版；本包已按「只读 xlsx / 只写 xlsx」收窄暴露面，见下 |
+> | 包 | 本包约束 | 公告命中范围 | 修复版本 / 实测最新 | 结论 |
+> |---|---|---|---|---|
+> | `livewire/livewire` | `^3.8.3` | 3.0.0-beta.1 ~ 3.8.2、4.0.0-beta.1 ~ 4.3.3（`PKSA-bgw4-5zmg-2njg`，DOM XSS） | ≥ 3.8.3 / 4.3.4；实测 3.x 最新 **3.8.15**、4.x 最新 4.4.13 | 已修复 |
+> | `phpoffice/phpspreadsheet` | `^5.9.1` | 4.0.0 ~ 5.9.0（`IOFactory::load` SSRF/RCE `PKSA-8cfg-tzhf-fr83`、XXE、DoS 等 13 条） | ≥ 5.9.1；实测最新 **5.13.0** | 已修复 |
+> | `tecnickcom/tcpdf` | `^6.11` | < 7.0.0（`PKSA-2q83-1815-s24b`，medium：加载远程资源时跟随跳转可致 SSRF） | 仅 7.0.0 | 暂留 6.11.4，见下 |
 >
-> 不放开策略时 `composer require` 会报 `Your requirements could not be resolved ... affected by security advisories`。宿主确认可接受后二选一：
+> `tcpdf` 7.x 是重写版：不再自带 `fonts/*.json`（需先跑字体生成脚本）且移除了 `TCPDFBarcode`，直接升级会让 PDF 导出与条码渲染同时失败（实测 146 个用例中 4 错 2 败），因此本包暂不跨大版本。宿主安装时只需放过这一条公告：
 >
 > ```bash
-> # 方式一：整体关闭公告拦截（最省事，风险面最大）
-> composer config policy.advisories.block false
->
-> # 方式二：只放过这两条链路的公告，其他依赖仍然拦截
-> composer config policy.advisories.ignore-id PKSA-8cfg-tzhf-fr83   # 其余 ID 按提示逐个添加
+> composer config policy.advisories.ignore-id PKSA-2q83-1815-s24b
 > ```
 >
-> **本包对这两条链路做了什么**（`0.4.1` 起）：
+> 该公告在本包不可达：PDF 的 HTML 全部经 `htmlspecialchars` 转义、且不含任何图片/远程样式；`ExportFileService` 在 `writeHTML` 前还会剥离 `<img>`、`@import` 与 `url(http…)`，即使未来模板混入用户内容也不会让 TCPDF 发起远程请求。等 7.x 字体资产与条码 API 迁移完成后再移除这条放行。
 >
-> - 导入是唯一接收外部文件的入口，已改为「只认 `.xlsx` / `.csv` + 校验文件头 + 不走 `IOFactory::load()` 自动探测」。公告里最严重的一条（`PKSA-8cfg-tzhf-fr83`，`IOFactory::load` 文件名可控导致 SSRF/RCE）不再可达；ODS / XLS / Gnumeric / SpreadsheetML 读取器也全部不再被打开。
-> - 导入额外限制体积、解压后体积、zip 条目数与数据行数（见下表），覆盖 `DoS` 类公告的触发条件。
-> - 导出只写 xlsx，不调用 HTML writer、不读外部图片，`XSS`/`SSRF` 类公告在本包路径上不成立。
+> **`0.4.1` 起保留的导入加固**（与公告无关，按纵深防御继续保留）：
 >
-> 剩余风险：`livewire` 的 DOM XSS 公告在客户端触发，包内无法修补。公网部署请在宿主加 `Content-Security-Policy`（禁止 inline script，或至少限制 `script-src`）并只对内部账号开放；上游发布 3.8.3+ / 4.3.4+ 后应立刻升级并移除本包的放行开关。
+> - 导入是唯一接收外部文件的入口，只认 `.xlsx` / `.csv` + 校验文件头 + 不走 `IOFactory::load()` 自动探测；ODS / XLS / Gnumeric / SpreadsheetML 读取器均不打开。
+> - 导入限制体积、解压后体积、zip 条目数与数据行数（见下表），覆盖 `DoS` 类触发条件。
+> - 导出只写 xlsx，不调用 HTML writer、不读外部图片。
+>
+> 公网部署仍建议宿主加 `Content-Security-Policy`（禁止 inline script，或至少限制 `script-src`）并只对内部账号开放。
 >
 > **导入限制可调**（`config/electronics-bom.php`，均有 env 覆盖）：
 >
