@@ -312,7 +312,7 @@
 ## 8. 发版与文档验收（REL 系列）
 
 - [x] **REL-01** 语义化版本；包依赖约束为 Laravel `^12.0`、PHP `^8.2`
-- [x] **REL-02** Packagist 或私有 Composer 仓库可拉取，版本号与 tag 一致（2026-12-17：走私有 Git 仓库 VCS 方式，`v0.4.0` / `v0.4.1` tag 已推送；Composer 2.11.3 在空目录 dry-run 解析到 `electronics-bom/electronics-bom v0.4.1`。默认策略需先放行 advisory，见 INSTALL）
+- [x] **REL-02** Packagist 或私有 Composer 仓库可拉取，版本号与 tag 一致（2026-12-17：走私有 Git 仓库 VCS 方式，`v0.4.0` / `v0.4.1` tag 已推送；2026-12-21：`v2.0.0` / `v2.0.1` tag 已推送，安装约束改为 `^2.0`。默认策略只需放行 tcpdf 一条 advisory，见 INSTALL）
 - [x] **REL-03** `README.md` 含：安装、配置、路由、Artisan 命令、权限、快速上手、功能开关清单
 - [x] **REL-04** `INSTALL.md` 含：宿主前置条件、集成步骤、Storage/队列配置、常见问题
 - [x] **REL-05** `UPGRADE.md` 含：版本升级步骤、Migration 变更、破坏性变更说明
