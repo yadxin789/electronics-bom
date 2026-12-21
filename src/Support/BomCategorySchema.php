@@ -128,6 +128,32 @@ class BomCategorySchema
     }
 
     /**
+     * 单个列定义；不存在时返回 null。
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function field(string $category, string $key): ?array
+    {
+        foreach (static::fields($category) as $field) {
+            if ((string) $field['key'] === $key) {
+                return $field;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * 该类子表用哪一套导入档案：电子料 eda，塑胶/五金 cad。
+     */
+    public static function importFamily(string $category): string
+    {
+        $family = (string) (static::all()[$category]['import_family'] ?? 'eda');
+
+        return $family === 'cad' ? 'cad' : 'eda';
+    }
+
+    /**
      * @return array<int, string>
      */
     public static function optionsFor(string $category, string $field): array

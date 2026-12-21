@@ -84,6 +84,12 @@ class ElectronicsBomServiceProvider extends ServiceProvider
             'bom-eda-profiles'
         );
 
+        // 主流结构设计软件的 BOM 列名档案（塑胶料 / 五金料）
+        $this->mergeConfigFrom(
+            __DIR__.'/../config/bom-cad-profiles.php',
+            'bom-cad-profiles'
+        );
+
         $this->app->singleton(SettingService::class);
     }
 
@@ -244,6 +250,7 @@ class ElectronicsBomServiceProvider extends ServiceProvider
             __DIR__.'/../config/electronics-bom.php' => $this->app->configPath('electronics-bom.php'),
             __DIR__.'/../config/bom-categories.php' => $this->app->configPath('bom-categories.php'),
             __DIR__.'/../config/bom-eda-profiles.php' => $this->app->configPath('bom-eda-profiles.php'),
+            __DIR__.'/../config/bom-cad-profiles.php' => $this->app->configPath('bom-cad-profiles.php'),
         ], 'ebom-config');
 
         $this->publishes([

@@ -37,15 +37,17 @@ Electronics BOM 是面向电子产品的研发 BOM 管理扩展包，覆盖多�
 | 子表 | category | 主要字段 |
 |---|---|---|
 | 电子料 | `electronic` | 位号、名称/值、封装、规格、数据手册、器件类型、库参考、原理图页、数量、贴装方式、装配面、制造商、MPN、供应商料号…（24 列并集） |
-| 塑胶料 | `plastic` | 材料、颜色、表面处理、模具号、穴数、单重、外形尺寸、公差 |
-| 五金料 | `hardware` | 材质、表面处理、工艺、尺寸、公差、重量 |
+| 塑胶料 | `plastic` | 描述、图号、版本、材料、颜色、表面处理、模具号、穴数、单重、外形尺寸、公差 |
+| 五金料 | `hardware` | 描述、图号、版本、材质、料厚、表面处理、加工工艺、尺寸、公差、单重 |
 | 部件料 | `assembly` | 型号、规格、组成、供应商 |
 | 辅料 | `auxiliary` | 辅料类型、规格、品牌、用量 |
 | 包装料 | `packaging` | 包装类型、尺寸、材质、印刷内容 |
 
-字段字典在 `config/bom-categories.php`；EDA 列名别名与识别特征在 `config/bom-eda-profiles.php`，新增软件只需加一个 profile。
+字段字典在 `config/bom-categories.php`；列名别名与识别特征分两套：PCB 软件在 `config/bom-eda-profiles.php`，结构设计软件在 `config/bom-cad-profiles.php`。新增一款软件只需加一个 profile，`import_family` 决定该子表用哪套档案。
 
 **电子料表头的并集原则**：封装（Footprint）与规格（Description）始终是两列，不合并；所有列允许为空；导入时按表头特征自动判定来源工具（`auto` 亦可在界面手动指定），未映射列写入该行 `attrs.extras` 不丢数据。
+
+**塑胶 / 五金同理**：表头是 SolidWorks、PTC Creo、Siemens NX、Autodesk Inventor、CATIA、AutoCAD、FreeCAD 的字段并集，零件号、名称、描述、图号、版本、材料、颜色、表面处理、料厚、模具号、穴数、单重、尺寸、公差、工艺都能整列导入。
 
 ---
 

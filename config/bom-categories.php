@@ -30,6 +30,7 @@ return [
         'major' => 'EL',
         'description' => 'PCB 贴装/插件物料；表头是多套 EDA 的并集，导入时按来源工具自动对列，空列允许',
         'import_profile' => 'auto',
+        'import_family' => 'eda',
         'fields' => [
             ['key' => 'line_no', 'label' => '序号', 'type' => 'int', 'source' => 'core', 'editable' => false, 'width' => 56],
             ['key' => 'designator', 'label' => '位号', 'type' => 'text', 'source' => 'core', 'editable' => true, 'width' => 150],
@@ -70,11 +71,15 @@ return [
         'label' => '塑胶料',
         'short' => '塑胶',
         'major' => 'PL',
-        'description' => '塑胶结构件：材料、颜色、表面处理、模具与穴数、单重、尺寸、公差',
+        'import_family' => 'cad',
+        'description' => '塑胶结构件：材料、颜色、表面处理、模具与穴数、单重、尺寸、公差；表头是各家结构设计软件的并集',
         'fields' => [
             ['key' => 'line_no', 'label' => '序号', 'type' => 'int', 'source' => 'core', 'editable' => false, 'width' => 56],
             ['key' => 'part_number', 'label' => '物料编码', 'type' => 'text', 'source' => 'material', 'editable' => false, 'width' => 150],
             ['key' => 'name', 'label' => '名称', 'type' => 'text', 'source' => 'material', 'editable' => true, 'width' => 160],
+            ['key' => 'spec', 'label' => '描述', 'type' => 'text', 'source' => 'attr', 'editable' => true, 'width' => 180],
+            ['key' => 'drawing_no', 'label' => '图号', 'type' => 'text', 'source' => 'attr', 'editable' => true, 'width' => 120],
+            ['key' => 'revision', 'label' => '版本', 'type' => 'text', 'source' => 'attr', 'editable' => true, 'width' => 70],
             ['key' => 'material', 'label' => '材料', 'type' => 'select', 'source' => 'attr', 'editable' => true, 'width' => 120, 'options' => [
                 'ABS' => 'ABS', 'PC' => 'PC', 'PC+ABS' => 'PC+ABS', 'PP' => 'PP', 'POM' => 'POM',
                 'PA66' => 'PA66', 'PMMA' => 'PMMA', 'TPU' => 'TPU', '其他' => '其他',
@@ -100,11 +105,15 @@ return [
         'label' => '五金料',
         'short' => '五金',
         'major' => 'HW',
-        'description' => '五金结构件：材质、料厚、表面处理、加工工艺、单重、尺寸、公差',
+        'import_family' => 'cad',
+        'description' => '五金结构件：材质、料厚、表面处理、加工工艺、单重、尺寸、公差；表头是各家结构设计软件的并集',
         'fields' => [
             ['key' => 'line_no', 'label' => '序号', 'type' => 'int', 'source' => 'core', 'editable' => false, 'width' => 56],
             ['key' => 'part_number', 'label' => '物料编码', 'type' => 'text', 'source' => 'material', 'editable' => false, 'width' => 150],
             ['key' => 'name', 'label' => '名称', 'type' => 'text', 'source' => 'material', 'editable' => true, 'width' => 160],
+            ['key' => 'spec', 'label' => '描述', 'type' => 'text', 'source' => 'attr', 'editable' => true, 'width' => 180],
+            ['key' => 'drawing_no', 'label' => '图号', 'type' => 'text', 'source' => 'attr', 'editable' => true, 'width' => 120],
+            ['key' => 'revision', 'label' => '版本', 'type' => 'text', 'source' => 'attr', 'editable' => true, 'width' => 70],
             ['key' => 'material', 'label' => '材质', 'type' => 'select', 'source' => 'attr', 'editable' => true, 'width' => 120, 'options' => [
                 'SPCC' => 'SPCC 冷轧板', 'SECC' => 'SECC 电镀锌板', 'SUS304' => 'SUS304', 'SUS301' => 'SUS301',
                 'AL5052' => 'AL5052', 'AL6063' => 'AL6063', 'H62' => 'H62 黄铜', '其他' => '其他',

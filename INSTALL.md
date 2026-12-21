@@ -121,7 +121,7 @@ php artisan vendor:publish --tag=ebom-translations
 php artisan migrate
 ```
 
-> **从 2.0.x 升级到 2.1.x**：BOM 条目新增 `category` 与多 EDA 并集列，已发布的旧视图会因字段结构变化报错。升级顺序固定为：`composer update electronics-bom/electronics-bom` → `php artisan vendor:publish --tag=ebom-views --force` → `php artisan view:clear` → `php artisan migrate`。六类 BOM 演示数据需先 `php artisan ebom:seed-categories` 准备好分类树。
+> **从 2.0.x 升级到 2.1.x / 2.2.x**：BOM 条目新增 `category` 与多套软件并集列，已发布的旧视图与旧配置会缺文件。升级顺序固定为：`composer update electronics-bom/electronics-bom` → `php artisan vendor:publish --tag=ebom-config --force` → `php artisan vendor:publish --tag=ebom-views --force` → `php artisan view:clear` → `php artisan migrate`。六类 BOM 演示数据需先 `php artisan ebom:seed-categories` 准备好分类树。
 
 > 安装命令是幂等的：重复执行不会重复发布或重复建表。
 

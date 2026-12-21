@@ -10,14 +10,20 @@
 
     <div class="ebom-editor-tabs" style="margin:12px 0;">
         <button type="button" class="ebom-tab {{ $mode === 'standard' ? 'is-active' : '' }}" wire:click="$set('mode', 'standard')">标准模板 / JSON</button>
-        <button type="button" class="ebom-tab {{ $mode === 'eda' ? 'is-active' : '' }}" wire:click="$set('mode', 'eda')">PCB 软件 BOM（Altium / KiCad / OrCAD / PADS / 立创EDA …）</button>
+        <button type="button" class="ebom-tab {{ $mode === 'eda' ? 'is-active' : '' }}" wire:click="$set('mode', 'eda')">软件 BOM（PCB / 结构设计）</button>
     </div>
 
     @if ($mode === 'eda')
         <p class="ebom-muted">
-            支持各家 PCB 软件导出的 BOM（.xlsx / .csv，≤ 5 MB）。表头会自动识别来源并逐列对位：
-            位号、名称/值、封装、规格、数量、制造商、MPN、供应商、供应商料号、数据手册、库参考、原理图页等；
-            认不出的列会原样保留在该行扩展字段里，不会丢。
+            支持各家 PCB 设计软件与结构设计软件导出的 BOM（.xlsx / .csv，≤ 5 MB）。表头会自动识别来源并逐列对位，
+            认不出的列会原样保留在该行扩展字段里，不会丢。<br />
+            @if (($family ?? 'eda') === 'cad')
+                塑胶料 / 五金料走结构设计软件档案：SolidWorks、PTC Creo、Siemens NX、Inventor、CATIA、AutoCAD、FreeCAD——
+                零件号、名称、描述、图号、版本、材料、颜色、表面处理、料厚、模具号、穴数、单重、尺寸、公差、工艺、数量等。
+            @else
+                电子料走 PCB 设计软件档案：Altium Designer、KiCad、OrCAD / Allegro、PADS、立创EDA、Xpedition——
+                位号、名称/值、封装、规格、数量、制造商、MPN、供应商、供应商料号、数据手册、库参考、原理图页、贴装方式、装配面等。
+            @endif
         </p>
 
         <div class="ebom-inline">
@@ -35,7 +41,7 @@
             </label>
             <label class="ebom-field">
                 <span>导入到</span>
-                <select wire:model="targetCategory">
+                <select wire:model.live="targetCategory">
                     @foreach ($categories as $key => $definition)
                         <option value="{{ $key }}">{{ $definition['label'] }}</option>
                     @endforeach
@@ -53,7 +59,9 @@
                 @if (! empty($preview['score']))（匹配分 {{ $preview['score'] }}）@endif
                 · 已对上 {{ count($preview['mapping']) }} 列
                 @if (! empty($preview['missing'])) · 未出现 {{ count($preview['missing']) }} 个统一字段（允许为空）@endif
-                @if (empty($preview['usable'])) · 没认出位号/名称/封装，请手动指定来源工具 @endif
+                @if (empty($preview['usable']))
+                    · 没认出{{ ($family ?? 'eda') === 'cad' ? '零件号/名称/材料/规格' : '位号/名称/封装' }}，请手动指定来源工具
+                @endif
             </div>
 
             <div class="ebom-bom-wrap">

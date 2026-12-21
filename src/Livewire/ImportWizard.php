@@ -26,10 +26,10 @@ class ImportWizard extends Component
 
     public $file;
 
-    /** auto 或 altium/kicad/orcad/pads/easyeda/xpedition/generic */
+    /** auto 或具体工具（电子料为 altium/kicad…，塑胶五金为 solidworks/creo…） */
     public string $tool = 'auto';
 
-    /** EDA 导入落到哪个子表 */
+    /** 软件导出的 BOM 落到哪个子表 */
     public string $targetCategory = 'electronic';
 
     public array $preview = [];
@@ -45,6 +45,19 @@ class ImportWizard extends Component
     {
         $this->preview = [];
         $this->result = [];
+    }
+
+    public function updatedTargetCategory(): void
+    {
+        // 换子表就换一整套列名档案，原来的工具选择不再适用
+        $this->tool = 'auto';
+        $this->preview = [];
+        $this->result = [];
+    }
+
+    public function updatedTool(): void
+    {
+        $this->preview = [];
     }
 
     public function previewFile(): void
@@ -63,7 +76,8 @@ class ImportWizard extends Component
             $this->preview = app(BomImportService::class)->previewEdaFile(
                 $this->file->getRealPath(),
                 $this->file->getClientOriginalName(),
-                $this->tool
+                $this->tool,
+                $this->targetCategory
             );
         } catch (ImportRejected $e) {
             $this->preview = ['error' => $e->getMessage()];
@@ -87,7 +101,7 @@ class ImportWizard extends Component
 
         if ($this->mode === 'eda') {
             if (! $this->file) {
-                $this->result = ['imported' => 0, 'errors' => ['EDA 导入需要选择 .xlsx 或 .csv 文件。']];
+                $this->result = ['imported' => 0, 'errors' => ['软件 BOM 导入需要选择 .xlsx 或 .csv 文件。']];
 
                 return;
             }
@@ -149,12 +163,15 @@ class ImportWizard extends Component
 
     public function render()
     {
+        $family = BomCategorySchema::importFamily($this->targetCategory);
+
         return view('electronics-bom::livewire.import-wizard', [
             'projects' => BomProject::pluck('name', 'id'),
             'categories' => BomCategorySchema::all(),
+            'family' => $family,
             'tools' => array_merge(
                 ['auto' => '自动识别'],
-                array_map(static fn (array $profile): string => (string) ($profile['label'] ?? ''), EdaBomProfiles::all())
+                array_map(static fn (array $profile): string => (string) ($profile['label'] ?? ''), EdaBomProfiles::all($family))
             ),
         ])->layout('electronics-bom::layouts.app', ['title' => 'BOM 导入']);
     }

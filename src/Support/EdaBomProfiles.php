@@ -3,43 +3,63 @@
 namespace ElectronicsBom\Support;
 
 /**
- * EDA / PCB 软件 BOM 列名档案（读 config/bom-eda-profiles.php）。
+ * EDA / PCB 与结构设计软件的 BOM 列名档案。
  *
- * 电子料表头是各家并集，导入时先用 signature 猜来源工具，再按该工具的
+ * - 电子料读 config/bom-eda-profiles.php（Altium / KiCad / OrCAD / PADS / 立创EDA / Xpedition）
+ * - 塑胶料、五金料读 config/bom-cad-profiles.php（SolidWorks / Creo / NX / Inventor / CATIA / AutoCAD / FreeCAD）
+ *
+ * 两者的表头都是各家并集，导入时先用 signature 猜来源工具，再按该工具的
  * columns 把真实列名对到统一字段；对不上的列原样留给调用方存 extras。
  */
 class EdaBomProfiles
 {
-    /** @var array<string, array<string, mixed>>|null */
-    protected static ?array $cache = null;
+    public const FAMILY_EDA = 'eda';
+
+    public const FAMILY_CAD = 'cad';
+
+    /** @var array<string, array<string, array<string, mixed>>> */
+    protected static array $cache = [];
+
+    /**
+     * 某个子表该用哪一套档案：电子料 EDA，塑胶/五金结构 CAD。
+     */
+    public static function familyForCategory(string $category): string
+    {
+        return BomCategorySchema::importFamily($category);
+    }
 
     /**
      * @return array<string, array<string, mixed>>
      */
-    public static function all(): array
+    public static function all(string $family = self::FAMILY_EDA): array
     {
-        if (static::$cache === null) {
-            static::$cache = (array) config('bom-eda-profiles', []);
+        $family = $family === self::FAMILY_CAD ? self::FAMILY_CAD : self::FAMILY_EDA;
+
+        if (! isset(static::$cache[$family])) {
+            static::$cache[$family] = (array) config(
+                $family === self::FAMILY_CAD ? 'bom-cad-profiles' : 'bom-eda-profiles',
+                []
+            );
         }
 
-        return static::$cache;
+        return static::$cache[$family];
     }
 
     /**
      * @return array<int, string>
      */
-    public static function keys(): array
+    public static function keys(string $family = self::FAMILY_EDA): array
     {
-        return array_keys(static::all());
+        return array_keys(static::all($family));
     }
 
-    public static function label(?string $tool): string
+    public static function label(?string $tool, string $family = self::FAMILY_EDA): string
     {
         if ($tool === null || $tool === '') {
             return '未识别';
         }
 
-        return (string) (static::all()[$tool]['label'] ?? $tool);
+        return (string) (static::all($family)[$tool]['label'] ?? $tool);
     }
 
     /**
@@ -58,13 +78,13 @@ class EdaBomProfiles
      * @param  array<int, string>  $headers
      * @return array{tool: string, label: string, score: int}
      */
-    public static function detect(array $headers): array
+    public static function detect(array $headers, string $family = self::FAMILY_EDA): array
     {
         $normalized = array_values(array_filter(array_map([static::class, 'normalize'], $headers)));
 
-        $best = ['tool' => 'generic', 'label' => static::label('generic'), 'score' => 0];
+        $best = ['tool' => 'generic', 'label' => static::label('generic', $family), 'score' => 0];
 
-        foreach (static::all() as $tool => $profile) {
+        foreach (static::all($family) as $tool => $profile) {
             if ($tool === 'generic') {
                 continue;
             }
@@ -83,7 +103,7 @@ class EdaBomProfiles
         }
 
         if ($best['score'] === 0) {
-            $best = ['tool' => 'generic', 'label' => static::label('generic'), 'score' => 0];
+            $best = ['tool' => 'generic', 'label' => static::label('generic', $family), 'score' => 0];
         }
 
         return $best;
@@ -95,9 +115,10 @@ class EdaBomProfiles
      * @param  array<int, string>  $headers
      * @return array{mapping: array<string, string>, unmapped: array<int, string>, missing: array<int, string>}
      */
-    public static function mapping(string $tool, array $headers): array
+    public static function mapping(string $tool, array $headers, string $family = self::FAMILY_EDA): array
     {
-        $profile = static::all()[$tool] ?? static::all()['generic'] ?? [];
+        $profiles = static::all($family);
+        $profile = $profiles[$tool] ?? ($profiles['generic'] ?? []);
         $columns = (array) ($profile['columns'] ?? []);
 
         $byNormalized = [];
@@ -136,12 +157,23 @@ class EdaBomProfiles
     }
 
     /**
-     * 某工具在某组表头下必填/关键列是否齐全（位号与名称/封装至少要有一个）。
+     * 某工具在某组表头下关键列是否齐全：
+     * 电子料至少要认到位号 / 名称值 / 封装之一；结构件至少要认到零件号 / 名称 / 材料 / 规格之一。
      *
      * @param  array<string, string>  $mapping
      */
-    public static function isUsable(array $mapping): bool
+    public static function isUsable(array $mapping, string $family = self::FAMILY_EDA): bool
     {
+        if ($family === self::FAMILY_CAD) {
+            foreach (['part_number', 'name', 'material', 'spec'] as $key) {
+                if (isset($mapping[$key])) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         return isset($mapping['designator']) || isset($mapping['value']) || isset($mapping['footprint']);
     }
 }

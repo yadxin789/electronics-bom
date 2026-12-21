@@ -6,6 +6,23 @@
 
 ---
 
+## [2.2.0] - 2026-12-21
+
+### 新增：塑胶料 / 五金料对接结构设计软件
+
+- 新增 `config/bom-cad-profiles.php`：SolidWorks、PTC Creo / Pro-E、Siemens NX、Autodesk Inventor、CATIA / 3DEXPERIENCE、AutoCAD 二维图 BOM、FreeCAD、通用结构 BOM 八套档案，各含识别特征与列名别名
+- 塑胶料、五金料子表补三列通用结构字段：描述、图号、版本（存 `attrs`）；表头成为各家结构 BOM 的并集，任何一家导出的零件清单都能整列导入，对不上的列留空
+- `Support\EdaBomProfiles` 升级为双档案族：新增 `FAMILY_EDA` / `FAMILY_CAD`，`all/detect/mapping/label/isUsable` 均按族取配置；`BomCategorySchema::importFamily()` 决定子表走哪一族（电子料 eda，塑胶/五金 cad）
+- 导入向导：切到塑胶/五金时来源工具列表自动换成结构设计软件，电子料仍是 PCB 软件；切换「导入到」会重置工具为自动识别
+- `BomImportService` 行写入改为按字段字典落位（core 写列、attr 写 `attrs`、material 只用于建料），数值列自动从「12.5 g / 1.2mm」这类值里取数字；新增 `supplier_part` → `attrs.spn` 映射
+- 说明：电子料里已归类的散热片等结构件保持原样，不做自动改类
+
+### 验证
+
+- 只做语法检查与列映射自检（六家结构软件表头识别与落列正常），未跑测试套件；按约定待六套表结构定稿、生成完整虚拟演示数据后再统一测试
+
+---
+
 ## [2.1.0] - 2026-12-21
 
 ### 新增：六类 BOM 子表
